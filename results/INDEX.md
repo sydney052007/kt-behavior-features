@@ -3,7 +3,7 @@
 整理日期見 git log。所有檔案只有彙總數字（沒有 user_id、school_id 欄位）。舊路徑 → 新路徑對照在 `MOVED.csv`。
 「有沒有被程式讀」只計 `src/`、`tests/` 內的讀取（`src/report/make_report_tables.py` 與 `tests/report/test_report_tables.py` 讀的是 02_analysis 內的多個檔案，各表的來源見 05 一節，這裡不逐一重複）；`~/scratch` 內的臨時腳本不算。
 
-共 80 個檔案：01_preprocessing 12 個、02_analysis 41 個、03_process 8 個、05_report_tables 19 個（04_exports 的三個 xlsx 已於整理第 2 階段刪除，見 MOVED.csv）。
+共 85 個檔案：01_preprocessing 12 個、02_analysis 45 個、03_process 9 個、05_report_tables 19 個（04_exports 的三個 xlsx 已於整理第 2 階段刪除，見 MOVED.csv）。
 待我確認：無（`rf_grid_auc.csv` 已依你的決定移到 02_analysis）。
 狀態欄：KEEP＝最終管線與報告輸出；ARCHIVE＝過程紀錄（不搬移，只標記）；事後變體＝R1r 相關（事後設計，報告須與 R1 並陳）。依據：`CLEANUP_INVENTORY.md` 與整理第 2 階段的決定。
 
@@ -60,6 +60,10 @@
 | `rf_paired.csv` | KEEP | RF 的 R0d−R0、R1−R0d 配對差異（各自最佳設定，及用 R0d 最佳設定的穩健性檢查） | src/experiments/rf/run_rf.py | 12 列 | 無 | 穩健性列（analysis=R0d_best_cfg_for_all）與主要列在同一個檔案，未拆 |
 | `rf_perm_importance.csv` | ARCHIVE | R1 最佳設定的 RF permutation importance（診斷用） | src/experiments/rf/run_rf.py | 6 列 | 無 |  |
 | `rf_vs_lr.csv` | ARCHIVE | R0d、R1 在 RF 與 LR 下的 A，以及 R1−R0d 並排 | src/experiments/rf/run_rf.py | 4 列 | 無 |  |
+| `test_final_a.csv` | KEEP | test 全部列（5,532 列、262 位學生）的 ROC-AUC／PR-AUC＋學生為單位 cluster bootstrap 95% 區間，並列 5-fold 的 A 平均、標準差與差值（6 組模型） | src/experiments/final_test/run_final_test.py | 12 列 | 無 | **test 最終評估（只跑一次）**；協定見 CLAUDE.md「test 最終評估協定」 |
+| `test_final_b_c.csv` | KEEP | test 的 B 位置分桶（不附區間）與 C（t = 6、11，附區間），6 組模型 | src/experiments/final_test/run_final_test.py | 108 列 | 無 | **test 最終評估（只跑一次）**；協定見 CLAUDE.md「test 最終評估協定」 |
+| `test_final_paired.csv` | KEEP | test 的配對 ΔAUC（只有全部列）與區間、判讀：R1−R0d（主要、事先登記）、R0d−R0（次要、描述性），LR 與 RF | src/experiments/final_test/run_final_test.py | 4 列 | 無 | **test 最終評估（只跑一次）**；協定見 CLAUDE.md「test 最終評估協定」 |
+| `test_final_threshold.csv` | KEEP | test 的閾值（由訓練列選）、F1、Accuracy、混淆矩陣（描述性），6 組模型 | src/experiments/final_test/run_final_test.py | 6 列 | 無 | **test 最終評估（只跑一次）**；協定見 CLAUDE.md「test 最終評估協定」 |
 | `xschool_a_folds.csv` | KEEP | 跨學校各 fold 的 A 分數（ROC-AUC、PR-AUC、F1、Accuracy） | src/experiments/cross_school/run_xschool.py | 20 列 | 有：`src/experiments/cross_school/run_xschool_r0.py` | 兼具各 fold 原始分數與分析表，且被 run_xschool_r0.py 當輸入，依規則放 02 |
 | `xschool_cv.csv` | KEEP | 跨學校 5-fold 的 R0d／R1（LR 與 RF）A／B／C（C 的 CI 以組別為單位） | src/experiments/cross_school/run_xschool.py | 96 列 | 無 |  |
 | `xschool_fold0.csv` | KEEP | 跨學校最大組所在 fold 的 R0d、R1 AUC 與差值 | src/experiments/cross_school/run_xschool.py | 2 列 | 無 |  |
@@ -80,6 +84,7 @@
 | `r1r_rf_grid.csv` | ARCHIVE（事後變體） | R1r、R0d_rel 的 RF 9 組網格（含各 fold） | src/experiments/variant_r1r/run_r1r.py | 18 列 | 無 |  |
 | `r1r_run.log` | ARCHIVE（事後變體） | run_r1r.py 的完整執行紀錄 | src/experiments/variant_r1r/run_r1r.py | 105 行 | 無 | 由 shell 重導向存成（python3 … > 檔名）；腳本本身不寫這個檔 |
 | `rf_run.log` | ARCHIVE | run_rf.py 的完整執行紀錄（含 27 組網格的進度） | src/experiments/rf/run_rf.py | 124 行 | 無 | 由 shell 重導向存成（python3 … > 檔名）；腳本本身不寫這個檔 |
+| `test_final_run.log` | ARCHIVE | run_final_test.py --run-real-test 的完整執行紀錄（只有彙總） | src/experiments/final_test/run_final_test.py | 23 行 | 無 | 由 shell 重導向存成；**test 最終評估（只跑一次）**；協定見 CLAUDE.md「test 最終評估協定」 |
 | `xschool_r0_run.log` | ARCHIVE | run_xschool_r0.py 的完整執行紀錄 | src/experiments/cross_school/run_xschool_r0.py | 34 行 | 無 | 由 shell 重導向存成（python3 … > 檔名）；腳本本身不寫這個檔 |
 | `xschool_run.log` | ARCHIVE | run_xschool.py 的完整執行紀錄 | src/experiments/cross_school/run_xschool.py | 62 行 | 無 | 由 shell 重導向存成（python3 … > 檔名）；腳本本身不寫這個檔 |
 
