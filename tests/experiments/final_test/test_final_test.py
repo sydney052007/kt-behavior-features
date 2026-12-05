@@ -34,8 +34,8 @@ def test_pipeline_runs_and_outputs_are_aggregates_only():
     assert len(a) == 12 and set(a["metric"]) == {"roc_auc", "pr_auc"}               # 6 models x 2 metrics
     assert len(th) == 6 and len(p) == 4                                                 # 2 model types x 2 comparisons, all rows only
     assert set(p["comparison"]) == {"R1 - R0d", "R0d - R0"} and set(p["group"]) == {"all_rows"}
-    assert set(p[p["comparison"] == "R1 - R0d"]["registered"]) == {"主要（事先登記）"}      # primary and secondary must be clearly marked
-    assert set(p[p["comparison"] == "R0d - R0"]["registered"]) == {"次要（描述性）"}
+    assert set(p[p["comparison"] == "R1 - R0d"]["registered"]) == {"primary (pre-registered)"}      # primary and secondary must be clearly marked
+    assert set(p[p["comparison"] == "R0d - R0"]["registered"]) == {"secondary (descriptive)"}
     assert (p["n_rows"] == a["n_rows"].iloc[0]).all() and "eval" not in p.columns         # no paired differences for C
     assert set(bc["eval"]) == {"B", "C"}
     for name, tab in t.items():
@@ -43,7 +43,7 @@ def test_pipeline_runs_and_outputs_are_aggregates_only():
                     & {c.lower() for c in tab.columns}), name
         assert len(tab) < 500, name                                                 # a summary table is small, not row-level data
     assert np.allclose(a["test_minus_cv"], a["value"] - 0.7)                         # placed next to the 5-fold values
-    assert set(p["interpretation"]) <= {"改善", "變差", "無法確認"}
+    assert set(p["interpretation"]) <= {"improved", "worse", "cannot confirm"}
     # internal consistency of the confusion matrix: TP+FP+FN+TN = number of rows; F1 and Accuracy follow from it
     assert ((th["TP"] + th["FP"] + th["FN"] + th["TN"]) == th["n_rows"]).all()
     assert np.allclose(th["accuracy"], (th["TP"] + th["TN"]) / th["n_rows"])

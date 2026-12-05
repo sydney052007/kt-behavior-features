@@ -90,7 +90,7 @@ rel_att_last   0.0085  0.3680 -1.1085  5.0348       -0.0710
   [todo_pr] RF C pr_auc  R1 - R0d       t=6   +0.0280  [+0.0036, +0.0506]
   [todo_pr] RF C pr_auc  R1 - R0d       t=11  +0.0242  [-0.0015, +0.0487]
 
-=== criterion: A of RF, mean ΔAUC of R1r − R1 = +0.0054 (threshold >= +0.002), better 5/5 (threshold >= 4) -> 【R1 的改良版】
+=== criterion: A of RF, mean ΔAUC of R1r − R1 = +0.0054 (threshold >= +0.002), better 5/5 (threshold >= 4) -> [an improved version of R1]
 
 === 5. permutation importance of R1r (RF depth=16, leaf=20; AUC drop, mean ± standard deviation over the 5 folds; diagnostic) ===
   item_diff     +0.1150 ± 0.0139

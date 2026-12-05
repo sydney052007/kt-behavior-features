@@ -18,13 +18,13 @@ from run_m_sensitivity import (ADOPTED, CELLS, SETTINGS, build_tables, cell_verd
 
 
 def test_verdict_boundaries():
-    assert cell_verdict(0.00199, 5) == "不敏感"
-    assert cell_verdict(0.002, 5) == "敏感"            # exactly 0.002: the criterion is "< 0.002", so it counts as sensitive
-    assert cell_verdict(0.001, 4) == "敏感"            # exactly 4/5 folds: 5/5 is required
-    assert cell_verdict(0.001, 5) == "不敏感"
-    assert cell_verdict(0.0, 0) == "敏感"
-    assert overall_verdict(["不敏感"] * 4) == "不敏感"
-    assert overall_verdict(["不敏感"] * 3 + ["敏感"]) == "敏感"
+    assert cell_verdict(0.00199, 5) == "insensitive"
+    assert cell_verdict(0.002, 5) == "sensitive"            # exactly 0.002: the criterion is "< 0.002", so it counts as sensitive
+    assert cell_verdict(0.001, 4) == "sensitive"            # exactly 4/5 folds: 5/5 is required
+    assert cell_verdict(0.001, 5) == "insensitive"
+    assert cell_verdict(0.0, 0) == "sensitive"
+    assert overall_verdict(["insensitive"] * 4) == "insensitive"
+    assert overall_verdict(["insensitive"] * 3 + ["sensitive"]) == "sensitive"
 
 
 def test_item_diff_formula_with_m_map():
@@ -63,7 +63,7 @@ def test_tables_deltas_and_verdict():
     all_auc = {name: {c: s.copy() for c, s in base.items()} for name, _, _ in SETTINGS}
     cv, vt = build_tables(all_auc)
     assert (cv["delta_vs_adopted"].abs() < 1e-15).all()                       # all the same -> the difference is 0
-    assert (vt[vt["model_type"] != "all"]["verdict"] == "不敏感").all() and vt.iloc[-1]["verdict"] == "不敏感"
+    assert (vt[vt["model_type"] != "all"]["verdict"] == "insensitive").all() and vt.iloc[-1]["verdict"] == "insensitive"
     assert set(cv["setting"]) == {s[0] for s in SETTINGS} and len(cv) == 5 * 2 * 3 * 6
     # add 0.01 to the R1 of RF under m47=4: the difference of RF-R1 = 0.01 -> sensitive, the other three cells are still insensitive, overall sensitive
     all_auc["m47=4"][("RF", "R1")] = base[("RF", "R1")] + 0.01
@@ -71,12 +71,12 @@ def test_tables_deltas_and_verdict():
     m = cv[(cv["setting"] == "m47=4") & (cv["model_type"] == "RF") & (cv["features"] == "R1") & (cv["fold"] == "mean")]
     assert np.isclose(m["delta_vs_adopted"].iloc[0], 0.01)
     v = vt.set_index(["model_type", "features"])["verdict"]
-    assert v[("RF", "R1")] == "敏感" and v[("RF", "R0d")] == "不敏感" and v[("all", "all")] == "敏感"
+    assert v[("RF", "R1")] == "sensitive" and v[("RF", "R0d")] == "insensitive" and v[("all", "all")] == "sensitive"
     # R1 - R0d is better in only 4/5 folds in some setting -> both cells of that model are sensitive
     all_auc = {name: {c: s.copy() for c, s in base.items()} for name, _, _ in SETTINGS}
     all_auc["m311=24"][("LR", "R1")] = pd.Series([0.60 + 0.01 * f - (0.05 if f == 0 else 0) for f in range(5)])
     _, vt = build_tables(all_auc)
-    assert vt.iloc[-1]["verdict"] == "敏感"
+    assert vt.iloc[-1]["verdict"] == "sensitive"
 
 
 if __name__ == "__main__":

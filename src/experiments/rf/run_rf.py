@@ -214,11 +214,11 @@ def main() -> None:
     rf_d = paired[(paired.analysis == "own_best") & (paired.comparison == "R1 - R0d") & (paired["eval"] == "A")].iloc[0]
     rf_d2 = paired[(paired.analysis == "R0d_best_cfg_for_all") & (paired.comparison == "R1 - R0d") & (paired["eval"] == "A")].iloc[0]
     side.append(dict(item="R1 - R0d A ΔAUC", lr_mean=lrp["delta_auc"], lr_std=lrp["std"], rf_mean=rf_d["delta_auc"],
-                     rf_std=rf_d["std"], rf_setting="各自最佳設定",
+                     rf_std=rf_d["std"], rf_setting="each one's best setting",
                      lr_folds_better=int(lrp["n_folds_better"]), rf_folds_better=int(rf_d["n_folds_better"]),
                      **{f"lr_{f}": lrp[f] for f in FOLD_COLS}, **{f"rf_{f}": rf_d[f] for f in FOLD_COLS}))
     side.append(dict(item="R1 - R0d A ΔAUC", lr_mean=lrp["delta_auc"], lr_std=lrp["std"], rf_mean=rf_d2["delta_auc"],
-                     rf_std=rf_d2["std"], rf_setting=f"R0d 最佳設定（{cfg_name(cfg_d)}）",
+                     rf_std=rf_d2["std"], rf_setting=f"best setting of R0d ({cfg_name(cfg_d)})",
                      lr_folds_better=int(lrp["n_folds_better"]), rf_folds_better=int(rf_d2["n_folds_better"]),
                      **{f"lr_{f}": lrp[f] for f in FOLD_COLS}, **{f"rf_{f}": rf_d2[f] for f in FOLD_COLS}))
     side = pd.DataFrame(side)

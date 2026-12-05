@@ -63,8 +63,8 @@ def test_interpret_delta_boundaries():
     assert interpret_delta(0.0, 0.05) == CANNOT_CONFIRM            # lower bound exactly 0: contains 0
     assert interpret_delta(-0.05, 0.0) == CANNOT_CONFIRM           # upper bound exactly 0: contains 0
     assert interpret_delta(-0.01, 0.01) == CANNOT_CONFIRM
-    assert interpret_delta(1e-12, 0.05) == "改善"
-    assert interpret_delta(-0.05, -1e-12) == "變差"
+    assert interpret_delta(1e-12, 0.05) == "improved"
+    assert interpret_delta(-0.05, -1e-12) == "worse"
     assert interpret_delta(np.nan, 0.05) == CANNOT_CONFIRM and interpret_delta(0.01, np.nan) == CANNOT_CONFIRM
 
 

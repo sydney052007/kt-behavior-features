@@ -12,7 +12,7 @@ import numpy as np
 from evaluate import (BOOT_SEED, N_BOOT, _auc_pair, _cluster_bootstrap_ci,  # noqa: F401
                       paired_delta_c, to_wrong)
 
-CANNOT_CONFIRM = "無法確認"
+CANNOT_CONFIRM = "cannot confirm"
 
 
 def eval_all_rows(oof, n_boot=N_BOOT, seed=BOOT_SEED):
@@ -44,7 +44,7 @@ def interpret_delta(ci_low, ci_high) -> str:
     if np.isnan(ci_low) or np.isnan(ci_high):
         return CANNOT_CONFIRM
     if ci_low > 0:
-        return "改善"
+        return "improved"
     if ci_high < 0:
-        return "變差"
+        return "worse"
     return CANNOT_CONFIRM

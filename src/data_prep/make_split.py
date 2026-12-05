@@ -65,11 +65,11 @@ tv_d = d[d.role == "trainval"]
 rows = []
 for f in range(N_FOLDS):
     g = tv_d[tv_d.fold == f]; s = seq[(seq.role == "trainval") & (seq.fold == f)]
-    rows.append({"fold": f, "學生": g.user_id.nunique(), "列": len(g), "答錯率": round(g.wrong.mean(), 3),
-                 "序列": len(s), "序列≥6": int((s.L >= 6).sum()), "序列≥11": int((s.L >= 11).sum()),
-                 "47列": int((g.skill_id == "47").sum()), "311列": int((g.skill_id == "311").sum())})
+    rows.append({"fold": f, "students": g.user_id.nunique(), "rows": len(g), "wrong_rate": round(g.wrong.mean(), 3),
+                 "sequences": len(s), "sequences>=6": int((s.L >= 6).sum()), "sequences>=11": int((s.L >= 11).sum()),
+                 "rows47": int((g.skill_id == "47").sum()), "rows311": int((g.skill_id == "311").sum())})
 print(pd.DataFrame(rows).to_string(index=False))
 print("\nfold max/min number of rows =", round(max(r["rows"] for r in rows) / min(r["rows"] for r in rows), 2),
-      "| wrong-rate range", min(r["wrong rate"] for r in rows), "–", max(r["wrong rate"] for r in rows))
+      "| wrong-rate range", min(r["wrong_rate"] for r in rows), "–", max(r["wrong_rate"] for r in rows))
 print(f"test sequences {len(seq[seq.role=='test'])}, of which >=6: {int((seq[seq.role=='test'].L>=6).sum())}, >=11: {int((seq[seq.role=='test'].L>=11).sum())}")
 print("trainval rows", len(tv_d), "wrong rate", round(tv_d.wrong.mean(), 3), "| overall wrong rate", round(d.wrong.mean(), 3))

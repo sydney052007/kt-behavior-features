@@ -31,22 +31,22 @@ N_TRAINVAL = 30516
 
 # Feature descriptions: (group, type, definition, missing / fill rule). The content corresponds to src/featurize/features.py and src/featurize/features_r1.py.
 SPEC = {
-    "log1p_c": ("R0", "次數（log）", "log1p(同一學生同一技能前面答對的次數)", "t=1 沒有歷史 → 次數 0，值為 0（不是填補）"),
-    "log1p_w": ("R0", "次數（log）", "log1p(同一學生同一技能前面答錯的次數)", "t=1 沒有歷史 → 次數 0，值為 0（不是填補）"),
-    "skill_311": ("R0", "0/1", "技能 311 = 1，技能 47 = 0", "無缺失"),
-    "has_history": ("R0", "0/1", "t > 1（前面至少有 1 題）", "無缺失；t=1 為 0"),
-    "item_diff": ("R0d", "比率", "題目難度＝(答對數 + m·p̄)/(作答數 + m)；m：技能 47 = 5、311 = 20；p̄ = 訓練集該技能答對率",
-                  "訓練列用 inner 5-fold（學生分組）、驗證列用整個訓練集；驗證列的題目沒在訓練集出現過 → p̄"),
-    "last_correct": ("R0d", "0/1（填補後為比率）", "上一題是否答對", "t=1 → 訓練集平均答對率"),
-    "hint_rate": ("R1", "比率", "前面各題『有要提示』（hint_count>0）的比例", "t=1 → 訓練集『有要提示』比例"),
-    "last_hint": ("R1", "0/1（填補後為比率）", "上一題是否有要提示", "t=1 → 訓練集『有要提示』比例"),
-    "mean_log_time": ("R1", "標準化時間", "前面各題標準化作答時間的平均", "t=1 → 訓練集標準化時間平均；單題時間缺失先填同一平均"),
-    "last_log_time": ("R1", "標準化時間", "上一題的標準化作答時間", "t=1 → 訓練集標準化時間平均；單題時間缺失先填同一平均"),
-    "mean_log_att": ("R1", "log 次數", "前面各題 log1p(嘗試次數) 的平均", "t=1 → 訓練集 log1p(嘗試次數) 平均"),
-    "last_log_att": ("R1", "log 次數", "上一題的 log1p(嘗試次數)", "t=1 → 訓練集 log1p(嘗試次數) 平均"),
-    "scaffold_rate": ("R1", "比率", "前面各題『first_action = 2（要求鷹架）』的比例", "t=1 → 訓練集該比例"),
+    "log1p_c": ("R0", "count (log)", "log1p(number of earlier correct answers of the same student on the same skill)", "t=1 has no history -> count 0; value 0 (not a fill)"),
+    "log1p_w": ("R0", "count (log)", "log1p(number of earlier wrong answers of the same student on the same skill)", "t=1 has no history -> count 0; value 0 (not a fill)"),
+    "skill_311": ("R0", "0/1", "skill 311 = 1; skill 47 = 0", "no missing values"),
+    "has_history": ("R0", "0/1", "t > 1 (at least 1 earlier question)", "no missing values; 0 at t=1"),
+    "item_diff": ("R0d", "ratio", "item difficulty = (number correct + m·p̄)/(number of answers + m); m: skill 47 = 5; 311 = 20; p̄ = training-set correct rate of that skill",
+                  "training rows use the inner 5-fold (student grouping); validation rows use the whole training set; an item of a validation row not seen in the training set -> p̄"),
+    "last_correct": ("R0d", "0/1 (a ratio after filling)", "whether the previous question was answered correctly", "t=1 -> training-set mean correct rate"),
+    "hint_rate": ("R1", "ratio", "share of earlier questions with a hint request (hint_count>0)", "t=1 -> training-set share of hint requests"),
+    "last_hint": ("R1", "0/1 (a ratio after filling)", "whether the previous question had a hint request", "t=1 -> training-set share of hint requests"),
+    "mean_log_time": ("R1", "standardized time", "mean standardized response time of earlier questions", "t=1 -> training-set mean standardized time; a missing single-question time is first filled with the same mean"),
+    "last_log_time": ("R1", "standardized time", "standardized response time of the previous question", "t=1 -> training-set mean standardized time; a missing single-question time is first filled with the same mean"),
+    "mean_log_att": ("R1", "log count", "mean of log1p(attempt count) of earlier questions", "t=1 -> training-set mean of log1p(attempt count)"),
+    "last_log_att": ("R1", "log count", "log1p(attempt count) of the previous question", "t=1 -> training-set mean of log1p(attempt count)"),
+    "scaffold_rate": ("R1", "ratio", "share of earlier questions with first_action = 2 (asked for scaffolding)", "t=1 -> training-set share"),
 }
-TIME_NOTE = ("標準化時間＝原始 ms ≤ 0 標缺失 → 夾在訓練集 [p1, p99] → log → 減去該題訓練集 log 中位數")
+TIME_NOTE = ("standardized time = raw ms <= 0 marked missing -> clipped to the training-set [p1, p99] -> log -> minus the item's training-set log median")
 # features that use a fill value at t=1 (all rows with has_history == 0 are fill values)
 T1_FILLED = {"last_correct", "hint_rate", "last_hint", "mean_log_time", "last_log_time",
              "mean_log_att", "last_log_att", "scaffold_rate"}
@@ -101,8 +101,8 @@ def build_table(tv: pd.DataFrame) -> pd.DataFrame:
             n_filled = 0
         note = ""
         if f.endswith("log_time"):
-            note = (f"{TIME_NOTE}；驗證列單題時間缺失 {n_time_missing / n:.2%}、被 p99 截斷 {n_clip_hi / n:.2%}、"
-                    f"被 p1 截斷 {n_clip_lo / n:.2%}；各 fold p1 = {min(p1s):.0f}–{max(p1s):.0f} ms、"
+            note = (f"{TIME_NOTE}; single-question time missing in validation rows {n_time_missing / n:.2%}; clipped at p99 {n_clip_hi / n:.2%}; "
+                    f"clipped at p1 {n_clip_lo / n:.2%}; p1 over the folds = {min(p1s):.0f}–{max(p1s):.0f} ms; "
                     f"p99 = {min(p99s):.0f}–{max(p99s):.0f} ms")
         rows.append(dict(feature=f, group=grp, type=typ, definition=definition, min=x.min(), max=x.max(),
                          mean=x.mean(), std=x.std(), corr_correct=x.corr(o["correct"]), n_rows=n,

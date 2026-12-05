@@ -64,9 +64,9 @@ def test_r0_under_student_folds_reproduces_existing_csv():
 
 def test_decision_rule_boundaries():
     assert (HIGH, LOW) == (0.06, 0.04)
-    assert "可搬移" in classify(0.06) and "可搬移" in classify(0.10)
-    assert "不下結論" in classify(0.0599) and "不下結論" in classify(0.04)
-    assert "學校／班級效應" in classify(0.0399) and "學校／班級效應" in classify(-0.01)
+    assert "transfers" in classify(0.06) and "transfers" in classify(0.10)
+    assert "no conclusion" in classify(0.0599) and "no conclusion" in classify(0.04)
+    assert "school / class effect" in classify(0.0399) and "school / class effect" in classify(-0.01)
 
 
 def test_student_split_reference_is_computed_from_csv():

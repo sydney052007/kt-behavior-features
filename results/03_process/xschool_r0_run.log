@@ -18,12 +18,12 @@
 === R0d − R0 (school-group split; ΔAUC) ===
   per fold [+0.0743, +0.1000, +0.0628, +0.0727, +0.0650]
   unweighted mean +0.0750  std 0.0148  better 5/5  row-weighted mean +0.0749
-  reading (by the registered rule): item_diff 的增益大部分可搬移到新學校
+  reading (by the registered rule): most of the gain of item_diff transfers to new schools
 
 === side by side: student split vs school-group split ===
        split  r0_roc_auc  r0d_roc_auc  diff_mean  diff_std  n_folds_better
-學生分組 (既有 csv)      0.6690       0.7468     0.0778    0.0101               5
-  學校群分組 (本實驗)      0.6559       0.7309     0.0750    0.0148               5
+student split (existing csv)      0.6690       0.7468     0.0778    0.0101               5
+  school-group split (this experiment)      0.6559       0.7309     0.0750    0.0148               5
 
 === fold 0 containing the largest group ===
  fold  n_rows  r0_roc_auc  r0d_roc_auc  diff_roc_auc

@@ -33,10 +33,10 @@ HIGH, LOW = 0.06, 0.04                    # Thresholds of the reading rule (fixe
 def classify(delta_mean: float) -> str:
     """Apply the pre-registered reading rule to the unweighted 5-fold mean delta-AUC of A."""
     if delta_mean >= HIGH:
-        return "item_diff 的增益大部分可搬移到新學校"
+        return "most of the gain of item_diff transfers to new schools"
     if delta_mean < LOW:
-        return "item_diff 有相當比例是學校／班級效應"
-    return "介於兩者：照實報告，不下結論"
+        return "a considerable part of the gain of item_diff is a school / class effect"
+    return "in between: report as is, no conclusion"
 
 
 def student_split_reference():
@@ -82,17 +82,17 @@ def main() -> None:
     summary = pd.DataFrame([
         dict(item="R0 ROC-AUC", mean=roc.mean(), std=roc.std(ddof=1)),
         dict(item="R0 PR-AUC", mean=pr.mean(), std=pr.std(ddof=1)),
-        dict(item="R0d ROC-AUC（沿用 xschool_a_folds.csv）", mean=r0d_auc.mean(), std=r0d_auc.std(ddof=1)),
-        dict(item="R0d − R0 ROC-AUC（未加權平均）", mean=d.mean(), std=d.std(ddof=1), n_folds_better=int((d > 0).sum()),
+        dict(item="R0d ROC-AUC (reused from xschool_a_folds.csv)", mean=r0d_auc.mean(), std=r0d_auc.std(ddof=1)),
+        dict(item="R0d − R0 ROC-AUC (unweighted mean)", mean=d.mean(), std=d.std(ddof=1), n_folds_better=int((d > 0).sum()),
              weighted_mean=weighted, verdict=verdict)])
     summary.to_csv("results/02_analysis/xschool_r0_a_summary.csv", index=False)
 
     # ---- side-by-side with the student-split reference
     ref = student_split_reference()
     side = pd.DataFrame([
-        dict(split="學生分組（既有 csv）", r0_roc_auc=ref["r0"], r0d_roc_auc=ref["r0d"], diff_mean=ref["diff_mean"],
+        dict(split="student split (existing csv)", r0_roc_auc=ref["r0"], r0d_roc_auc=ref["r0d"], diff_mean=ref["diff_mean"],
              diff_std=ref["diff_std"], n_folds_better=ref["n_better"], **{f"diff_fold{k}": v for k, v in enumerate(ref["diff_folds"])}),
-        dict(split="學校群分組（本實驗）", r0_roc_auc=roc.mean(), r0d_roc_auc=r0d_auc.mean(), diff_mean=d.mean(),
+        dict(split="school-group split (this experiment)", r0_roc_auc=roc.mean(), r0d_roc_auc=r0d_auc.mean(), diff_mean=d.mean(),
              diff_std=d.std(ddof=1), n_folds_better=int((d > 0).sum()), **{f"diff_fold{int(k)}": d[k] for k in d.index})])
     side.to_csv("results/02_analysis/xschool_r0_vs_student_split.csv", index=False)
 

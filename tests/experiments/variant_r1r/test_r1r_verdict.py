@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import _setup_path  # noqa: F401,E402  # add every subfolder of src/ to the import path
 from run_r1r import MIN_DELTA, MIN_FOLDS, r1r_verdict  # noqa: E402  # the import only loads functions and constants; it reads no data and writes no files
 
-GOOD, BAD = "R1 的改良版", "沒有明顯改善的變體"
+GOOD, BAD = "an improved version of R1", "a variant without clear improvement"
 
 
 def test_thresholds_are_the_registered_ones():

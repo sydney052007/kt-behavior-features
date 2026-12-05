@@ -172,8 +172,8 @@ def table_e_cross_school():
                 x = one(xp, model_type=mt, comparison=comp, eval="A")
                 add(comp, mt, "school_group", x["delta"], x["std"], x["n_folds_better"], [x[k] for k in FOLDS], x["weighted_mean"])
             elif mt == "LR":                                              # the school-group split of R0d - R0 exists only for LR
-                v = vs[vs["split"] == "學校群分組（本實驗）"].iloc[0]
-                w = one(sm, item="R0d − R0 ROC-AUC（未加權平均）")["weighted_mean"]
+                v = vs[vs["split"] == "school-group split (this experiment)"].iloc[0]
+                w = one(sm, item="R0d − R0 ROC-AUC (unweighted mean)")["weighted_mean"]
                 add(comp, mt, "school_group", v["diff_mean"], v["diff_std"], v["n_folds_better"],
                     [v[f"diff_fold{k}"] for k in range(5)], w)
     df = pd.DataFrame(rows)                                            # rows were added in the order comparison x model x grouping

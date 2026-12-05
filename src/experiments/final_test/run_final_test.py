@@ -42,7 +42,7 @@ FEATURE_SETS = {"R0": R0_FEATURES, "R0d": R0D_FEATURES, "R1": R1_FEATURES}
 RF_CFG = {"R0": (8, 50), "R0d": (8, 5), "R1": (None, 50)}      # (max_depth, min_samples_leaf), reusing the choice of the 5-fold CV
 MODEL_TYPES = ["LR", "RF"]
 # (new, old, registered status): delta = new - old; the secondary one has no multiplicity correction, the report must say so
-PAIRS = [("R1", "R0d", "主要（事先登記）"), ("R0d", "R0", "次要（描述性）")]
+PAIRS = [("R1", "R0d", "primary (pre-registered)"), ("R0d", "R0", "secondary (descriptive)")]
 CV_LR, CV_RF = "results/02_analysis/r1_lr_cv.csv", "results/02_analysis/rf_cv.csv"
 N_TRAINVAL_STUDENTS, N_TEST_STUDENTS = 1481, 262
 

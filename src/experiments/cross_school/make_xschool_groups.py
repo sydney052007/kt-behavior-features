@@ -44,12 +44,12 @@ def main() -> None:
     # ---- summary outputs
     def q(s):
         return dict(min=s.min(), p25=s.quantile(.25), median=s.median(), p75=s.quantile(.75), max=s.max())
-    rows = [dict(item="學校數（原本）", value=tv["school_id"].nunique()), dict(item="組數（併完）", value=len(g)),
-            dict(item="含多所學校的組數", value=int((g.schools > 1).sum())),
-            dict(item="最大組占 trainval 列數", value=share), dict(item="最大組占 trainval 學生數", value=big["students"] / n_stu),
-            dict(item="最大組內學校數", value=big["schools"])]
-    rows += [dict(item=f"各組學生數_{k}", value=v) for k, v in q(g["students"]).items()]
-    rows += [dict(item=f"各組列數_{k}", value=v) for k, v in q(g["rows"]).items()]
+    rows = [dict(item="schools (original)", value=tv["school_id"].nunique()), dict(item="groups (after merging)", value=len(g)),
+            dict(item="groups containing several schools", value=int((g.schools > 1).sum())),
+            dict(item="share of trainval rows in the largest group", value=share), dict(item="share of trainval students in the largest group", value=big["students"] / n_stu),
+            dict(item="schools in the largest group", value=big["schools"])]
+    rows += [dict(item=f"students_per_group_{k}", value=v) for k, v in q(g["students"]).items()]
+    rows += [dict(item=f"rows_per_group_{k}", value=v) for k, v in q(g["rows"]).items()]
     pd.DataFrame(rows).to_csv("results/01_preprocessing/xschool_groups.csv", index=False)
 
     tv["xfold"] = tv["grp"].map(gfold)

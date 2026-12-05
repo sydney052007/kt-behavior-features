@@ -51,12 +51,12 @@ def cell_verdict(max_abs_delta: float, min_folds_better: int) -> str:
     """Verdict of one (model, feature set). max_abs_delta = the maximum |delta A ROC-AUC| over the non-adopted settings;
     min_folds_better = the minimum over all settings (including the adopted value) of the number of folds where R1 - R0d is better."""
     ok = (max_abs_delta < MAX_ABS_DELTA) and (min_folds_better >= N_FOLDS)
-    return "不敏感" if ok else "敏感"
+    return "insensitive" if ok else "sensitive"
 
 
 def overall_verdict(cell_verdicts) -> str:
     """Overall insensitive only if all four (model, feature set) are insensitive."""
-    return "不敏感" if all(v == "不敏感" for v in cell_verdicts) else "敏感"
+    return "insensitive" if all(v == "insensitive" for v in cell_verdicts) else "sensitive"
 
 
 # ---------------------------------------------------------------- experiment

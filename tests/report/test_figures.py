@@ -139,7 +139,7 @@ def test_fig4_values_trace_back_and_means_match_05():
             t = srcs["school"]; r2 = t[(t["model_type"] == mt) & (t["comparison"] == comp) & (t["eval"] == "A")].iloc[0]
             mean2, folds2 = r2["delta"], [r2[f"fold{k}"] for k in range(5)]
         else:
-            t = srcs["school_r0"]; r2 = t[t["split"] == "學校群分組（本實驗）"].iloc[0]
+            t = srcs["school_r0"]; r2 = t[t["split"] == "school-group split (this experiment)"].iloc[0]
             mean2, folds2 = r2["diff_mean"], [r2[f"diff_fold{k}"] for k in range(5)]
         assert abs(row5["delta_mean"] - mean2) <= TOL
         for _, r in s.sort_values("fold").iterrows():

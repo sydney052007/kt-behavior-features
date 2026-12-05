@@ -45,7 +45,7 @@ MIN_DELTA, MIN_FOLDS = 0.002, 4          # Criterion (fixed in advance)
 def r1r_verdict(delta, n_folds_better) -> str:
     """Criterion (fixed in advance): mean delta-AUC >= MIN_DELTA and at least MIN_FOLDS folds better -> "an improved version of R1"."""
     ok = (delta >= MIN_DELTA) and (n_folds_better >= MIN_FOLDS)
-    return "R1 的改良版" if ok else "沒有明顯改善的變體"
+    return "an improved version of R1" if ok else "a variant without clear improvement"
 
 
 def caching_builder():
@@ -152,7 +152,7 @@ def main() -> None:
                             ("RF", "R1", rf_ref["R1"].oof, cfg_name(ref_cfg["R1"])), ("RF", "R0d", rf_ref["R0d"].oof, cfg_name(ref_cfg["R0d"]))]:
         oof = oof.oof if hasattr(oof, "oof") else oof
         a, p = per_fold_metric(oof), per_fold_metric(oof, "pr_auc")
-        summary.append(dict(model_type=mt, features=n + "（參考）", n_features=len(R1_FEATURES if n == "R1" else R0D_FEATURES),
+        summary.append(dict(model_type=mt, features=n + " (reference)", n_features=len(R1_FEATURES if n == "R1" else R0D_FEATURES),
                             setting=cfg, roc_auc_mean=a.mean(), roc_auc_std=a.std(ddof=1), pr_auc_mean=p.mean(), pr_auc_std=p.std(ddof=1)))
     summary = pd.DataFrame(summary)
     summary.to_csv("results/02_analysis/r1r_a_summary.csv", index=False)
@@ -196,7 +196,7 @@ def main() -> None:
     # ---- Criterion (fixed in advance)
     v = paired[(paired.analysis == "own_best") & (paired.model_type == "RF") & (paired.comparison == "R1r - R1") & (paired["eval"] == "A")].iloc[0]
     verdict = r1r_verdict(v.delta, v.n_folds_better)
-    pd.DataFrame([dict(rule=f"RF 的 A：R1r − R1 平均 ΔAUC ≥ {MIN_DELTA:+.3f} 且至少 {MIN_FOLDS}/5 fold 較好", delta_auc=v.delta,
+    pd.DataFrame([dict(rule=f"A of RF: mean ΔAUC of R1r − R1 >= {MIN_DELTA:+.3f} and at least {MIN_FOLDS}/5 folds better", delta_auc=v.delta,
                        n_folds_better=int(v.n_folds_better), verdict=verdict)]).to_csv("results/02_analysis/r1r_verdict.csv", index=False)
     print(f"\n=== criterion: A of RF, mean delta-AUC of R1r - R1 = {v.delta:+.4f} (threshold >= {MIN_DELTA:+.3f}), better {int(v.n_folds_better)}/5 (threshold >= {MIN_FOLDS})"
           f" -> [{verdict}]", flush=True)
