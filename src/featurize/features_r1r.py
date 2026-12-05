@@ -1,24 +1,24 @@
-"""R1r：R1 + 4 個「相對於題目平均」的行為特徵。
-注意：R1r 是看過 R1 結果之後才設計的事後變體（判準事先寫死，見 run_r1r.py）。
+"""R1r: R1 + 4 behavior features "relative to the item average".
+Note: R1r is a post-hoc variant designed after seeing the R1 results (only the criterion was fixed in advance; see run_r1r.py).
 
-動機：同一題的提示率、嘗試次數本來就和題目有關。把學生這一列的行為減掉「其他學生在這題的平均行為」，
-得到『比這題的一般水準多或少』的訊號，再取歷史平均與上一列。
+Motivation: the hint rate and the number of attempts of an item depend on the item itself. Subtract "the average behavior of the other students on this item"
+from the student's behavior in this row to get a signal of "more or less than usual for this item", then take the history mean and the previous row.
 
-題目統計（只用「其他學生」的作答；平滑方式和 item_diff 相同）：
-    item_hint(題目) = (Σ hint_flag + m × h̄_技能) / (n + m)         hint_flag = (hint_count > 0)
-    item_att(題目)  = (Σ log1p(attempt_count) + m × ā_技能) / (n + m)
-    m 沿用 ITEM_M（技能 47 → 5、311 → 20），固定不調；h̄_技能、ā_技能 = 參考集中該技能的平均；
-    沒見過的題目 = 技能平均。
-    參考集：訓練列 = 同一個 inner 分組中的「其他 4 組」（和 item_diff 用同一個 inner_groups）；
-            驗證列 = 整個訓練集。
-逐列訊號：rel_hint_row = hint_flag − item_hint(該列題目)；rel_att_row = log1p(attempt_count) − item_att(該列題目)。
-4 個新特徵（只用第 1…t−1 列，沿用 _hist_mean 與 _last）：
+Item statistics (computed only from the answers of "other students"; smoothed in the same way as item_diff):
+    item_hint(item) = (sum hint_flag + m * h_bar_skill) / (n + m)         hint_flag = (hint_count > 0)
+    item_att(item)  = (sum log1p(attempt_count) + m * a_bar_skill) / (n + m)
+    m reuses ITEM_M (skill 47 -> 5, 311 -> 20), fixed and not tuned; h_bar_skill, a_bar_skill = mean of that skill in the reference set;
+    an item never seen = the skill mean.
+    Reference set: training rows = "the other 4 groups" of the same inner grouping (the same inner_groups as item_diff);
+                   validation rows = the whole training set.
+Per-row signals: rel_hint_row = hint_flag - item_hint(the row's item); rel_att_row = log1p(attempt_count) - item_att(the row's item).
+4 new features (only rows 1...t-1; reusing _hist_mean and _last):
     rel_hint_mean, rel_hint_last, rel_att_mean, rel_att_last
-第 1 題（沒有歷史）填「訓練列 rel_*_row 的平均」。
+For the first question (no history), fill with "the mean of rel_*_row over the training rows".
 
-目標列自己的 hint_count、attempt_count 只會出現在它『後面』的列的特徵裡；
-它自己的 item_hint／item_att 也不含它自己這一組學生（inner 分組）。
-features.py 與 features_r1.py 完全沒動；R1 既有的 13 個特徵直接由 make_fold_features 產生。
+The target row's own hint_count and attempt_count appear only in the features of the rows "after" it;
+its own item_hint / item_att also exclude the group of students it belongs to (inner grouping).
+features.py and features_r1.py are untouched; the existing 13 features of R1 are produced directly by make_fold_features.
 """
 import pandas as pd
 
@@ -28,36 +28,36 @@ from features_r1 import (ITEM_M, INNER_SPLITS, R0D_FEATURES, R1_FEATURES, _hist_
                          inner_groups, make_fold_features)
 
 REL_FEATURES = ["rel_hint_mean", "rel_hint_last", "rel_att_mean", "rel_att_last"]
-R1R_FEATURES = R1_FEATURES + REL_FEATURES          # 17 個
-R0D_REL_FEATURES = R0D_FEATURES + REL_FEATURES     # 10 個（診斷用）
+R1R_FEATURES = R1_FEATURES + REL_FEATURES          # 17 features
+R0D_REL_FEATURES = R0D_FEATURES + REL_FEATURES     # 10 features (for diagnosis)
 
 
 def _hint_att(df: pd.DataFrame) -> pd.DataFrame:
-    """逐列訊號：hint_flag = (hint_count > 0)；log_att = log1p(attempt_count)。"""
+    """Per-row signals: hint_flag = (hint_count > 0); log_att = log1p(attempt_count)."""
     return pd.DataFrame({"hint_flag": (df["hint_count"] > 0).astype(float),
                          "log_att": np.log1p(df["attempt_count"].astype(float))}, index=df.index)
 
 
 def item_stats_encode(ref: pd.DataFrame, rows: pd.DataFrame) -> pd.DataFrame:
-    """用 ref 的作答算出 rows 每一列題目的 item_hint、item_att（平滑平均）。"""
+    """From the answers in ref, compute item_hint and item_att (smoothed means) of the item of every row in rows."""
     sig = _hint_att(ref)
     out = {}
     for col, name in [("hint_flag", "item_hint"), ("log_att", "item_att")]:
         d = pd.DataFrame({"skill_id": ref["skill_id"].to_numpy(), "problem_id": ref["problem_id"].to_numpy(),
                           "v": sig[col].to_numpy()})
-        skill_mean = d.groupby("skill_id")["v"].mean()                      # h̄_技能／ā_技能（列加權）
+        skill_mean = d.groupby("skill_id")["v"].mean()                      # h_bar_skill / a_bar_skill (row-weighted)
         stat = d.groupby(["skill_id", "problem_id"])["v"].agg(s="sum", n="size")
         idx = pd.MultiIndex.from_frame(rows[["skill_id", "problem_id"]])
-        s = stat["s"].reindex(idx).fillna(0).to_numpy()                     # 沒見過的題目：s = n = 0
+        s = stat["s"].reindex(idx).fillna(0).to_numpy()                     # an item never seen: s = n = 0
         n = stat["n"].reindex(idx).fillna(0).to_numpy()
         m = rows["skill_id"].map(ITEM_M).to_numpy(float)
         mean = rows["skill_id"].map(skill_mean).to_numpy(float)
-        out[name] = (s + m * mean) / (n + m)                                # n = 0 時剛好等於技能平均
+        out[name] = (s + m * mean) / (n + m)                                # when n = 0 this equals the skill mean exactly
     return pd.DataFrame(out, index=rows.index)
 
 
 def item_stats_train_oof(train: pd.DataFrame) -> pd.DataFrame:
-    """訓練列的 item_hint、item_att：每列只用『其他 4 組』學生（與 item_diff 相同的 inner 分組）。"""
+    """item_hint and item_att of the training rows: each row only uses students of "the other 4 groups" (the same inner grouping as item_diff)."""
     grp = inner_groups(train)
     parts = []
     for g in range(INNER_SPLITS):
@@ -67,7 +67,7 @@ def item_stats_train_oof(train: pd.DataFrame) -> pd.DataFrame:
 
 
 def _rel_features(df: pd.DataFrame, items: pd.DataFrame, fills: dict) -> pd.DataFrame:
-    """用題目統計算 df 的 4 個新特徵（df 須已依 user_id, skill_id, order_id 排序）。"""
+    """Compute the 4 new features of df from the item statistics (df must already be sorted by user_id, skill_id, order_id)."""
     sig = _hint_att(df)
     rel_hint_row = sig["hint_flag"] - items["item_hint"]
     rel_att_row = sig["log_att"] - items["item_att"]
@@ -80,15 +80,15 @@ def _rel_features(df: pd.DataFrame, items: pd.DataFrame, fills: dict) -> pd.Data
 
 
 def make_fold_features_r1r(train: pd.DataFrame, val: pd.DataFrame):
-    """CV 的一個 fold：R1 的 13 個特徵 + 4 個新特徵。統計量全由 train 算；test 列直接報錯。
+    """One CV fold: the 13 features of R1 + 4 new features. All statistics are computed from train; test rows raise an error directly.
 
-    回傳 (train_feat, val_feat, stats)；stats 多一個 rel_fills（第 1 題的填補值）。
+    Returns (train_feat, val_feat, stats); stats has an extra rel_fills (the fill values of the first question).
     """
-    train_feat, val_feat, stats = make_fold_features(train, val)    # 已 assert 無 test 列、學生不重疊
+    train_feat, val_feat, stats = make_fold_features(train, val)    # already asserted: no test rows, students do not overlap
     tr_items = item_stats_train_oof(train)
     va_items = item_stats_encode(train, val)
 
-    # 第 1 題的填補值 = 訓練列 rel_*_row 的平均
+    # fill value of the first question = mean of rel_*_row over the training rows
     sig = _hint_att(train)
     fills = {"rel_hint": float((sig["hint_flag"] - tr_items["item_hint"]).mean()),
              "rel_att": float((sig["log_att"] - tr_items["item_att"]).mean())}

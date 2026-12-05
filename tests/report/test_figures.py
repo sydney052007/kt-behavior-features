@@ -1,7 +1,7 @@
-"""三張圖草稿的測試。可直接用 python3 tests/report/test_figures.py 跑。
+"""Tests of the draft figures. Run directly with python3 tests/report/test_figures.py.
 
-確認：每張圖用到的數值（figures/data/*.csv）都能對回來源 csv；平均與 05_report_tables 的對應表一致；
-圖檔存在且格式正確（PNG 300 dpi、SVG 可解析）；磁碟上的數據表與重新產生的一致。
+Checks: every value used by a figure (figures/data/*.csv) can be traced back to the source csv; the means agree with the corresponding tables of 05_report_tables;
+the figure files exist and have the right format (PNG 300 dpi, SVG parseable); the data tables on disk agree with the regenerated ones.
 """
 import os
 import sys
@@ -12,7 +12,7 @@ import pandas as pd
 from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src"))
-import _setup_path  # noqa: F401,E402  # 把 src/ 底下所有子資料夾加進 import 路徑
+import _setup_path  # noqa: F401,E402  # add every subfolder of src/ to the import path
 import make_figures as mf  # noqa: E402
 
 R2, R5, DATA, FIG = mf.R2, mf.R5, mf.DATA, mf.FIG
@@ -25,7 +25,7 @@ def rd(path):
 
 
 def all_numbers(files):
-    """來源檔案裡所有數值儲存格（排序後的 array，用來做容差比對）。"""
+    """All numeric cells of the source files (a sorted array, used for tolerance-based comparison)."""
     vals = []
     for f in files:
         d = rd(f)
@@ -46,7 +46,7 @@ def test_files_exist_and_formats():
         png, svg = f"{FIG}{name}.png", f"{FIG}{name}.svg"
         assert os.path.getsize(png) > 10_000 and os.path.getsize(svg) > 10_000, name
         dpi = Image.open(png).info.get("dpi")
-        assert dpi is not None and round(dpi[0]) == 300 and round(dpi[1]) == 300, f"{name} 的 PNG dpi = {dpi}"
+        assert dpi is not None and round(dpi[0]) == 300 and round(dpi[1]) == 300, f"PNG dpi of {name} = {dpi}"
         assert ET.parse(svg).getroot().tag.endswith("svg")
     for f in ["fig2_ladder_levels", "fig2_ladder_increments", "fig3_behavior_groups", "fig3_reference_lines", "fig4_cross_school",
               "fig5_a_segment_delta_auc", "fig5_b_calibration"]:
@@ -54,7 +54,7 @@ def test_files_exist_and_formats():
 
 
 def test_consistent_encoding_constants():
-    assert mf.COLORS == {"R0": "#0072B2", "R0d": "#E69F00", "R1": "#009E73"}       # Okabe-Ito（色盲友善）
+    assert mf.COLORS == {"R0": "#0072B2", "R0d": "#E69F00", "R1": "#009E73"}       # Okabe-Ito (color-blind friendly)
     assert mf.MARKERS == {"LR": "o", "RF": "s"}
 
 
@@ -70,7 +70,7 @@ def test_data_tables_equal_fresh_build():
 def test_fig2_values_trace_back_and_means_match_05():
     lv, inc = rd(DATA + "fig2_ladder_levels.csv"), rd(DATA + "fig2_ladder_increments.csv")
     assert len(lv) == 30 and len(inc) == 20
-    # 各 fold 的絕對 AUC：LR 來自 r1_lr_folds.csv，RF 來自 rf_grid_auc.csv 的最佳設定列
+    # absolute AUC of each fold: LR comes from r1_lr_folds.csv, RF from the best-setting row of rf_grid_auc.csv
     lrf, grid = rd(R2 + "r1_lr_folds.csv"), rd(R2 + "rf_grid_auc.csv")
     for _, r in lv.iterrows():
         if r["model_type"] == "LR":
@@ -79,12 +79,12 @@ def test_fig2_values_trace_back_and_means_match_05():
             b = grid[(grid["features"] == r["features"]) & (grid["is_best"])].iloc[0]
             src = b[f"fold{int(r['fold'])}"]
         assert abs(r["roc_auc"] - src) <= TOL, r.to_dict()
-    # 平均與 05 的 a_main_A 一致（圖上標的數字），且等於各 fold 值的平均（一致性檢查）
+    # the mean agrees with a_main_A of 05 (the number printed in the figure) and equals the mean of the fold values (consistency check)
     a = rd(R5 + "a_main_A.csv").set_index(["model_type", "features"])
     for (mt, fs), g in lv.groupby(["model_type", "features"]):
         assert g["mean_roc_auc"].nunique() == 1 and g["mean_roc_auc"].iloc[0] == a.at[(mt, fs), "roc_auc_mean"]
         assert abs(g["roc_auc"].mean() - g["mean_roc_auc"].iloc[0]) < 1e-9, (mt, fs)
-    # 增量：與 05 的 b_paired_A 完全一致，並能回到 02 的 r1_lr_paired.csv / rf_paired.csv
+    # increments: exactly the same as b_paired_A of 05, and traceable back to r1_lr_paired.csv / rf_paired.csv of 02
     b5 = rd(R5 + "b_paired_A.csv")
     lr2, rf2 = rd(R2 + "r1_lr_paired.csv"), rd(R2 + "rf_paired.csv")
     for (mt, step), g in inc.groupby(["model_type", "step"]):
@@ -116,10 +116,10 @@ def test_fig3_values_trace_back_and_means_match_05():
 
 def test_fig4_values_trace_back_and_means_match_05():
     d = rd(DATA + "fig4_cross_school.csv")
-    assert len(d) == 35                                                           # 7 組 × 5 個 fold
-    # RF 的 R0d−R0 沒有學校群分組（not run）：圖上沒有這組的資料
+    assert len(d) == 35                                                           # 7 groups x 5 folds
+    # RF's R0d-R0 has no school-group split (not run): the figure has no data for this group
     assert d[(d["panel"] == "a_R0d_minus_R0") & (d["model_type"] == "RF") & (d["split"] == "school_group")].empty
-    # 學校群分組的 fold 0（最大組）恰好有 3 組各 1 個點被標成特殊標記
+    # fold 0 (the largest group) of the school-group split has exactly 3 groups with 1 point each marked with a special marker
     flagged = d[d["is_largest_group_fold"]]
     assert len(flagged) == 3 and set(flagged["fold"]) == {0} and set(flagged["split"]) == {"school_group"}
     e5 = rd(R5 + "e_cross_school.csv")
@@ -159,7 +159,7 @@ def test_every_plotted_number_exists_in_some_source():
             if c in ("fold",) or pd.api.types.is_bool_dtype(d[c]) or not pd.api.types.is_numeric_dtype(d[c]):
                 continue
             for v in d[c]:
-                assert found(float(v), arr), f"{name}.{c} 的 {v} 在來源 {files} 找不到"
+                assert found(float(v), arr), f"{v} of {name}.{c} was not found in the source {files}"
 
 
 def test_fig3_reference_lines_come_from_05_b_paired_A():
@@ -167,16 +167,16 @@ def test_fig3_reference_lines_come_from_05_b_paired_A():
     assert list(refs["panel"]) == ["a_add_to_R0d", "b_remove_from_R1"]
     b = rd(R5 + "b_paired_A.csv")
     v = b[(b["model_type"] == "LR") & (b["analysis"] == "main") & (b["comparison"] == "R1 - R0d")]["delta_mean"].iloc[0]
-    assert refs["value"].iloc[0] == v and refs["value"].iloc[1] == -v          # (b) 是同一個值取負號
-    assert abs(round(v, 4) - 0.0048) < 1e-12                                    # 圖上標的 ±0.0048
+    assert refs["value"].iloc[0] == v and refs["value"].iloc[1] == -v          # (b) is the same value with a negative sign
+    assert abs(round(v, 4) - 0.0048) < 1e-12                                    # the +/-0.0048 printed in the figure
     lr2 = rd(R2 + "r1_lr_paired.csv")
     src = lr2[(lr2["eval"] == "A") & (lr2["comparison"] == "R1 - R0d")]["delta_auc"].iloc[0]
-    assert abs(v - src) <= TOL                                                  # 也對得回 02 的來源
+    assert abs(v - src) <= TOL                                                  # can also be traced back to the source in 02
     assert refs["label"].iloc[0] == "all behavior groups (R1 − R0d)" and refs["label"].iloc[1] == "all behavior groups removed (R0d vs R1)"
 
 
 def test_no_label_overlaps_or_out_of_frame():
-    """三張圖的標註不互相覆蓋、不超出圖框／座標軸、不壓到資料點與水平線（零線、參考線、平均線）。"""
+    """The labels of the figures do not overlap each other, do not go outside the frame / axes, and do not cover data points or horizontal lines (zero line, reference lines, mean lines)."""
     lv, inc = mf.data_fig2()
     refs = mf.data_fig3_refs()
     for name, fig in [("fig2", mf.fig2(lv, inc)), ("fig3", mf.fig3(mf.data_fig3(), refs)), ("fig4", mf.fig4(mf.data_fig4())),
@@ -190,13 +190,13 @@ def test_all_figure_data_csvs_are_tracked_by_git():
     import subprocess
     tracked = set(subprocess.run(["git", "ls-files", "figures/data"], capture_output=True, text=True, check=True).stdout.split())
     on_disk = {f"figures/data/{f}" for f in os.listdir(DATA) if f.endswith(".csv")}
-    assert on_disk and on_disk <= tracked, f"尚未追蹤：{sorted(on_disk - tracked)}"
+    assert on_disk and on_disk <= tracked, f"not tracked yet: {sorted(on_disk - tracked)}"
 
 
 def test_fig5_data_matches_error_csvs():
     a, b = rd(DATA + "fig5_a_segment_delta_auc.csv"), rd(DATA + "fig5_b_calibration.csv")
-    assert len(a) == 22 and len(b) == 20                                          # 11 分段 × 2 模型；10 bin × 2 模型
-    # ---- (a) 分段 ΔAUC：每個點的 value、CI、n_rows 都與 error_segments.csv 完全一致，且來源恰好就是這 22 列
+    assert len(a) == 22 and len(b) == 20                                          # 11 segments x 2 models; 10 bins x 2 models
+    # ---- (a) segment delta-AUC: the value, CI and n_rows of every point are exactly equal to error_segments.csv, and the source is exactly these 22 rows
     seg = rd(R2 + "error_segments.csv")
     src = seg[(seg["model"] == "R1 - R0d") & (seg["metric"] == "delta_roc_auc")]
     assert len(src) == 22
@@ -206,13 +206,13 @@ def test_fig5_data_matches_error_csvs():
     assert (m["delta_roc_auc"] == m["value"]).all() and (m["ci_low"] == m["ci_low_src"]).all()
     assert (m["ci_high"] == m["ci_high_src"]).all() and (m["n_rows"] == m["n_rows_src"]).all()
     assert (a["ci_low"] <= a["delta_roc_auc"]).all() and (a["delta_roc_auc"] <= a["ci_high"]).all()
-    # 11 個分段（位置 4、技能 2、item_diff 3、提示歷史 2），LR 與 RF 各一個點，列數相同
+    # 11 segments (position 4, skill 2, item_diff 3, hint history 2), one point each for LR and RF, with the same number of rows
     per = a.groupby(["segment_type", "segment"])
     assert len(per) == 11 and (per["model_type"].nunique() == 2).all() and (per["n_rows"].nunique() == 1).all()
     assert a.groupby("segment_type")["segment"].nunique().to_dict() == {"position": 4, "skill": 2, "item_diff": 3, "hint_history": 2}
     assert list(a.drop_duplicates("row_order")["segment"]) == ["1", "2-4", "5-10", ">=11", "47", "311", "low (<=q33)", "mid (q33-q67]",
                                                                "high (>q67)", "hint_rate=0 (incl. t=1)", "hint_rate>0"]
-    # ---- (b) 校準：R1 的 10 個 bin；列數、平均預測機率、實際答對率、ECE 都與 error_calibration*.csv 一致
+    # ---- (b) calibration: the 10 bins of R1; rows, mean predicted probability, observed correct rate and ECE all agree with error_calibration*.csv
     cal, ece = rd(R2 + "error_calibration.csv"), rd(R2 + "error_calibration_ece.csv")
     c = cal[cal["model"] == "R1"]
     assert len(c) == 20 and set(b["model"]) == {"R1"}
@@ -230,26 +230,26 @@ def test_gitignore_tracks_figures_data_but_not_data():
     assert lines.count("data/") == 1 and lines.count("!figures/data/") == 1
     import subprocess
     tracked = subprocess.run(["git", "ls-files", "data"], capture_output=True, text=True, check=True).stdout.split()
-    assert tracked == [], f"data/ 底下不該有被追蹤的檔案：{tracked}"
+    assert tracked == [], f"data/ should contain no tracked files: {tracked}"
 
 
 def test_fig5_presentation_rf_translucent_lr_on_top_and_no_ticks_on_group_rows():
     a, b = mf.data_fig5a(), mf.data_fig5b()
     fig = mf.fig5(a, b)
     ax, bx = fig.axes[0], fig.axes[1]
-    # 只看有 10 個資料點的集合（右下角「bin 大小」圖例用的空 scatter 不算）；形狀不同：LR 圓、RF 方
+    # only look at the sets with 10 data points (the empty scatter used in the "bin size" legend at the lower right does not count); different shapes: LR circle, RF square
     data_cols = [c for c in bx.collections if len(c.get_offsets()) == 10]
     assert len(data_cols) == 2
     cols = {"RF" if c.get_alpha() is not None and c.get_alpha() < 1 else "LR": c for c in data_cols}
     assert set(cols) == {"RF", "LR"}
-    assert abs(cols["RF"].get_alpha() - 0.6) < 1e-9 and cols["LR"].get_alpha() in (None, 1.0)      # RF 半透明
-    assert cols["LR"].get_zorder() > cols["RF"].get_zorder()                                      # LR 在上層
+    assert abs(cols["RF"].get_alpha() - 0.6) < 1e-9 and cols["LR"].get_alpha() in (None, 1.0)      # RF semi-transparent
+    assert cols["LR"].get_zorder() > cols["RF"].get_zorder()                                      # LR on top
     ax.figure.canvas.draw()
     labels = [tl.get_text() for tl in ax.get_yticklabels()]
     ticks = ax.yaxis.get_major_ticks()
     groups = {"Position", "Skill", "Item difficulty (tertile)", "Hint history"}
     for tl, tick in zip(ax.get_yticklabels(), ticks):
-        assert tick.tick1line.get_visible() == (tl.get_text() not in groups), tl.get_text()       # 只有組名列沒有刻度短線
+        assert tick.tick1line.get_visible() == (tl.get_text() not in groups), tl.get_text()       # only the group-name rows have no tick marks
     assert groups <= set(labels)
     mf.plt.close(fig)
 
@@ -269,4 +269,4 @@ if __name__ == "__main__":
         except AssertionError as e:
             print(f"FAIL {t.__name__}: {e}")
             raise
-    print(f"\n全部 {len(tests)} 個測試通過")
+    print(f"\nAll {len(tests)} tests passed")

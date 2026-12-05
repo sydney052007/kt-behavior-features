@@ -1,14 +1,14 @@
-"""LR 的 ablation（加法／減法）。特徵、StandardScaler pipeline、評估都跟 run_r1_lr.py 一樣。
+"""LR ablation (additive / subtractive). Features, StandardScaler pipeline and evaluation are the same as in run_r1_lr.py.
 
     python3 src/experiments/lr/run_ablation_lr.py
-每個 fold 的特徵只算一次（make_fold_features，統計量只來自該 fold 訓練列），
-所有特徵組共用，所以各組使用完全相同的 fold 與驗證列。
-所有 Δ 都是「該組 − 參考組」：減法 ablation 的 Δ 為負，代表拿掉那組特徵會變差。
+The features of each fold are computed only once (make_fold_features, statistics come only from that fold's training rows)
+and shared by all feature sets, so every set uses exactly the same folds and validation rows.
+Every delta is "this set - the reference set": the delta of a subtractive ablation is negative if removing that group of features makes the model worse.
 
-輸出（只有彙總數字）：
-    results/02_analysis/ablation_lr_cv.csv      每組的 A／B／C（長格式，多一欄 model）
-    results/02_analysis/ablation_lr_paired.csv  每個 (組, 參考組) 的配對 ΔAUC（A 逐 fold、C 配對 bootstrap）
-    results/02_analysis/ablation_lr_steps.csv   R0 → R0d → R1 每一步的 ΔAUC
+Outputs (aggregate numbers only):
+    results/02_analysis/ablation_lr_cv.csv      A / B / C of every set (long format, with an extra column model)
+    results/02_analysis/ablation_lr_paired.csv  paired delta-AUC of every (set, reference set) (per fold for A, paired bootstrap for C)
+    results/02_analysis/ablation_lr_steps.csv   delta-AUC of each step R0 -> R0d -> R1
 """
 import os
 import sys
@@ -19,7 +19,7 @@ import pandas as pd
 from sklearn.exceptions import ConvergenceWarning
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # src/
-import _setup_path  # noqa: F401,E402  # 把 src/ 底下所有子資料夾加進 import 路徑
+import _setup_path  # noqa: F401,E402  # add every subfolder of src/ to the import path
 from cv import run_cv  # noqa: E402
 from evaluate import evaluate, paired_delta_c, per_fold_auc  # noqa: E402
 from features import R0_FEATURES  # noqa: E402
@@ -36,12 +36,12 @@ def _minus(cols, drop):
     return [c for c in cols if c not in drop]
 
 
-# 名稱 -> 特徵欄位。前三個是參考組（R0、R0d、R1）。
+# name -> feature columns. The first three are the reference sets (R0, R0d, R1).
 FEATURE_SETS = {
     "R0": R0_FEATURES,
     "R0d": R0D_FEATURES,
     "R1": R1_FEATURES,
-    # 加法
+    # additive
     "R0+item_diff": R0_FEATURES + ["item_diff"],
     "R0+last_correct": R0_FEATURES + ["last_correct"],
     "R0d+hint": R0D_FEATURES + HINT,
@@ -50,13 +50,13 @@ FEATURE_SETS = {
     "R0d+scaffold": R0D_FEATURES + SCAFFOLD,
     "R0d+mean_only": R0D_FEATURES + ["hint_rate", "mean_log_time", "mean_log_att", "scaffold_rate"],
     "R0d+last_only": R0D_FEATURES + ["last_hint", "last_log_time", "last_log_att"],
-    # 減法（對 R1）
+    # subtractive (relative to R1)
     "R1-hint": _minus(R1_FEATURES, HINT),
     "R1-time": _minus(R1_FEATURES, TIME),
     "R1-att": _minus(R1_FEATURES, ATT),
     "R1-scaffold": _minus(R1_FEATURES, SCAFFOLD),
 }
-# (該組, 參考組)
+# (this set, reference set)
 COMPARISONS = [
     ("R0+item_diff", "R0"), ("R0+item_diff", "R0d"),
     ("R0+last_correct", "R0"), ("R0+last_correct", "R0d"),
@@ -64,13 +64,13 @@ COMPARISONS = [
     ("R0d+mean_only", "R0d"), ("R0d+last_only", "R0d"),
     ("R1-hint", "R1"), ("R1-time", "R1"), ("R1-att", "R1"), ("R1-scaffold", "R1"),
 ]
-STEPS = [("R0d", "R0"), ("R1", "R0d"), ("R1", "R0")]     # R0 → R0d → R1，最後一列是總和
+STEPS = [("R0d", "R0"), ("R1", "R0d"), ("R1", "R0")]     # R0 -> R0d -> R1, the last row is the total
 PREV_RESULT = "results/02_analysis/r1_lr_cv.csv"
 
 
 def caching_builder():
-    """包住 make_fold_features：同一個 fold 只算一次，所有特徵組共用。
-    以驗證 fold 編號當 key（訓練列就是其他 fold，所以 key 唯一對應一組 train/val）。"""
+    """Wrap make_fold_features: compute each fold only once and share it among all feature sets.
+    The validation fold number is the key (the training rows are the other folds, so the key maps to exactly one train/val pair)."""
     cache = {}
 
     def build(train, val):
@@ -82,7 +82,7 @@ def caching_builder():
 
 
 def run_sets(tv, names):
-    """對 names 裡的每個特徵組跑 5-fold；回傳 {name: (CVResult, 收斂警告次數)}。"""
+    """Run the 5-fold CV for every feature set in names; returns {name: (CVResult, number of convergence warnings)}."""
     builder = caching_builder()
     out = {}
     for name in names:
@@ -94,7 +94,7 @@ def run_sets(tv, names):
 
 
 def compare(results, new, ref):
-    """(該組, 參考組) 的配對差異：A 逐 fold 差 + C 配對 cluster bootstrap。回傳 list of dict。"""
+    """Paired differences of (set, reference set): per-fold differences for A + paired cluster bootstrap for C. Returns a list of dicts."""
     a_new, a_ref = per_fold_auc(results[new][0].oof), per_fold_auc(results[ref][0].oof)
     d = a_new - a_ref
     rows = [dict(model=new, reference=ref, eval="A", group="all_rows", delta_auc=d.mean(),
@@ -110,16 +110,16 @@ def compare(results, new, ref):
 def main() -> None:
     df = load_r1_frame()
     n_test = int((df["role"] == "test").sum())
-    tv = df[df["role"] == "trainval"].reset_index(drop=True)       # 明確丟掉 test 列
+    tv = df[df["role"] == "trainval"].reset_index(drop=True)       # explicitly drop the test rows
     assert (tv["role"] == "trainval").all() and tv["fold"].between(0, 4).all()
-    print(f"[ablation] 丟掉 test 列 {n_test:,}；使用 trainval {len(tv):,} 列；{len(FEATURE_SETS)} 組特徵")
+    print(f"[ablation] dropped {n_test:,} test rows; using {len(tv):,} trainval rows; {len(FEATURE_SETS)} feature sets")
 
     results = run_sets(tv, list(FEATURE_SETS))
 
-    # 所有組的驗證列必須和 R0 完全相同（同 fold、同列、同順序）
+    # The validation rows of all sets must be exactly the same as R0 (same fold, same rows, same order)
     base = results["R0"][0].oof[["order_id", "fold"]]
     for name, (res, _) in results.items():
-        assert res.oof[["order_id", "fold"]].equals(base), f"{name} 的 fold／驗證列與其他組不同"
+        assert res.oof[["order_id", "fold"]].equals(base), f"the folds / validation rows of {name} differ from the other sets"
 
     tables = []
     for name, (res, _) in results.items():
@@ -129,14 +129,14 @@ def main() -> None:
     table = pd.concat(tables, ignore_index=True)
     table.to_csv("results/02_analysis/ablation_lr_cv.csv", index=False)
 
-    # 與上一輪 run_r1_lr.py 的 R0／R0d／R1 結果核對（A 的 AUC 到小數點四位）
+    # Check against the R0 / R0d / R1 results of the previous run_r1_lr.py (A's AUC to 4 decimals)
     prev = pd.read_csv(PREV_RESULT)
     for name in ["R0", "R0d", "R1"]:
         for m in ["roc_auc", "pr_auc"]:
             now = table[(table.model == name) & (table["eval"] == "A") & (table.metric == m)]["value"].iloc[0]
             old = prev[(prev.model == name) & (prev["eval"] == "A") & (prev.metric == m)]["value"].iloc[0]
-            assert round(now, 4) == round(old, 4), f"{name} {m} 與 {PREV_RESULT} 不同：{old:.4f} → {now:.4f}"
-    print("[ablation] 核對通過：R0／R0d／R1 的 A 與 run_r1_lr.py 的結果一致（小數點四位）")
+            assert round(now, 4) == round(old, 4), f"{name} {m} differs from {PREV_RESULT}: {old:.4f} -> {now:.4f}"
+    print("[ablation] check passed: A of R0 / R0d / R1 equals the result of run_r1_lr.py (4 decimals)")
 
     paired = pd.DataFrame([r for new, ref in COMPARISONS for r in compare(results, new, ref)])
     paired.to_csv("results/02_analysis/ablation_lr_paired.csv", index=False)
@@ -144,27 +144,27 @@ def main() -> None:
                           for new, ref in STEPS for r in compare(results, new, ref)])
     steps.to_csv("results/02_analysis/ablation_lr_steps.csv", index=False)
 
-    # ---- 印出
+    # ---- print
     pd.set_option("display.width", 220)
-    print("\n=== A：各組 ROC-AUC／PR-AUC（5 個 fold 平均 ± 標準差）===")
+    print("\n=== A: ROC-AUC / PR-AUC of each set (mean +/- standard deviation over the 5 folds) ===")
     a = table[table["eval"] == "A"].set_index(["model", "metric"])
     for name in FEATURE_SETS:
         r, p = a.loc[(name, "roc_auc")], a.loc[(name, "pr_auc")]
         print(f"  {name:16s} ROC {r['value']:.4f} ± {r['std']:.4f}   PR {p['value']:.4f} ± {p['std']:.4f}"
-              f"   ({len(FEATURE_SETS[name])} 個特徵)")
+              f"   ({len(FEATURE_SETS[name])} features)")
 
-    print("\n=== A：配對 ΔAUC（該組 − 參考組；5 個 fold 的差值）===")
+    print("\n=== A: paired delta-AUC (this set - reference set; differences over the 5 folds) ===")
     for _, r in paired[paired["eval"] == "A"].iterrows():
         folds = ", ".join(f"{r[f'fold{f}']:+.4f}" for f in range(5))
-        print(f"  {r['model']:16s} vs {r['reference']:4s} [{folds}]  平均 {r['delta_auc']:+.4f}  "
-              f"標準差 {r['std']:.4f}  較好 {int(r['n_folds_better'])}/5")
+        print(f"  {r['model']:16s} vs {r['reference']:4s} [{folds}]  mean {r['delta_auc']:+.4f}  "
+              f"std {r['std']:.4f}  better {int(r['n_folds_better'])}/5")
 
-    print("\n=== C：配對 ΔAUC 與 95% cluster bootstrap CI ===")
+    print("\n=== C: paired delta-AUC and 95% cluster bootstrap CI ===")
     for _, r in paired[paired["eval"] == "C"].iterrows():
         print(f"  {r['model']:16s} vs {r['reference']:4s} {r['group']:5s} {r['delta_auc']:+.4f}  "
               f"[{r['ci_low']:+.4f}, {r['ci_high']:+.4f}]")
 
-    print("\n=== 總表：R0 → R0d → R1 每一步 ΔAUC ===")
+    print("\n=== Summary: delta-AUC of each step R0 -> R0d -> R1 ===")
     for step in steps["step"].unique():
         s = steps[steps.step == step]
         ra = s[s["eval"] == "A"].iloc[0]
@@ -173,10 +173,10 @@ def main() -> None:
             line += f" | {rc['group']} {rc['delta_auc']:+.4f} [{rc['ci_low']:+.4f}, {rc['ci_high']:+.4f}]"
         print(line)
 
-    print("\n=== 收斂警告次數 ===")
+    print("\n=== number of convergence warnings ===")
     bad = {n: k for n, (_, k) in results.items() if k}
-    print("  全部 0 次" if not bad else f"  {bad}")
-    print("\n[ablation] 已存 results/02_analysis/ablation_lr_cv.csv、ablation_lr_paired.csv、ablation_lr_steps.csv")
+    print("  all 0" if not bad else f"  {bad}")
+    print("\n[ablation] saved results/02_analysis/ablation_lr_cv.csv, ablation_lr_paired.csv, ablation_lr_steps.csv")
 
 
 if __name__ == "__main__":

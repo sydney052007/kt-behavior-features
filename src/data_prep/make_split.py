@@ -1,11 +1,11 @@
-"""W1：以學生為單位切 test 集與 5-fold。只輸出彙總，學生對照表存在 data/interim/（不進 git）。
+"""W1: split the test set and 5 folds by student. Prints aggregates only; the student lookup table is stored in data/interim/ (not in git).
 
-規則（設計修訂第 3 節）：
-  1. 分組單位 = user_id，跨技能 47、311 一起切（443 位學生兩個技能都做）。
-  2. 先留 15% 學生當 test（最後只跑一次）；其餘 85% 做 5-fold GroupKFold。
-  3. 隨機種子固定為 SEED，不為了讓某個分數好看而換種子。
-  4. test 用「學生的總題數分箱」分層抽樣，避免抽到幾個答 100 題以上的學生就讓列數比例偏離。
-     分層只用題數，不用答對與否。
+Rules:
+  1. Grouping unit = user_id; skills 47 and 311 are split together (443 students did both skills).
+  2. First hold out 15% of the students as test (run only once at the end); the other 85% get a 5-fold GroupKFold.
+  3. The random seed is fixed at SEED; the seed is never changed to make some score look better.
+  4. Test is drawn by stratified sampling on "bins of each student's total number of questions", so that drawing a few students with 100+ questions does not skew the row share.
+     Stratification uses only the number of questions, not correctness.
 """
 import os, sys
 import numpy as np, pandas as pd
@@ -13,9 +13,9 @@ from sklearn.model_selection import train_test_split, GroupKFold
 
 SEED = 42
 OUT = "data/interim/split_users.csv"
-# 切分一旦產生就是整個專案的基準，不可無意間被覆蓋（不同版本的 scikit-learn 可能切出不同結果）
+# Once the split exists it is the baseline of the whole project and must not be overwritten by accident (different scikit-learn versions may split differently)
 if os.path.exists(OUT) and "--force" not in sys.argv:
-    sys.exit(f"{OUT} 已存在，為避免覆蓋既有切分而停止。真的要重切請加 --force（並通知設計討論）。")
+    sys.exit(f"{OUT} already exists; stopping to avoid overwriting the existing split. To really re-split, pass --force.")
 TEST_FRAC = 0.15
 N_FOLDS = 5
 
@@ -30,7 +30,7 @@ trainval_u, test_u = train_test_split(users["user_id"], test_size=TEST_FRAC,
 users["role"] = np.where(users["user_id"].isin(set(test_u)), "test", "trainval")
 users["fold"] = -1
 
-# ---- 2. 其餘學生做 5-fold（以學生分組；每位學生一個群）----
+# ---- 2. The other students get a 5-fold split (grouped by student; one group per student) ----
 tv = users[users.role == "trainval"].reset_index(drop=True)
 gkf = GroupKFold(n_splits=N_FOLDS, shuffle=True, random_state=SEED)
 for f, (_, va_idx) in enumerate(gkf.split(tv, groups=tv["user_id"])):
@@ -39,28 +39,28 @@ users = users.drop(columns="fold").merge(tv[["user_id", "fold"]], on="user_id", 
 users["fold"] = users["fold"].fillna(-1).astype(int)
 users[["user_id", "role", "fold"]].to_csv(OUT, index=False)
 
-# ---- 3. 驗證與彙總 ----
+# ---- 3. Verification and summary ----
 d = m.merge(users[["user_id", "role", "fold"]], on="user_id")
 d["wrong"] = 1 - d["correct"]
 seq = d.groupby(["user_id", "skill_id"]).size().rename("L").reset_index().merge(users[["user_id", "role", "fold"]], on="user_id")
 print(f"SEED={SEED}  test={TEST_FRAC}  folds={N_FOLDS}")
-# (a) 每位學生恰好一個身分；test 與 fold 無交集；fold 互斥且涵蓋全部 trainval
+# (a) Each student has exactly one role; test and fold do not intersect; folds are disjoint and cover all of trainval
 assert users["user_id"].is_unique
 assert set(users[users.role == "test"].user_id).isdisjoint(set(users[users.role == "trainval"].user_id))
 assert (users[users.role == "trainval"].fold.between(0, N_FOLDS - 1)).all()
 assert (users[users.role == "test"].fold == -1).all()
 assert len(d) == len(m) and d["role"].notna().all()
-# 兩技能都做的學生不會被拆開：每位學生只有一個 role / fold
+# Students who did both skills are not split: each student has only one role / fold
 assert d.groupby("user_id")[["role", "fold"]].nunique().max().max() == 1
-print("檢查通過：每位學生只屬於一個身分；test 與 trainval 學生無交集；兩技能都做的學生沒被拆開")
+print("Check passed: each student belongs to exactly one role; test and trainval students do not intersect; students who did both skills were not split")
 
 tot_u, tot_r = users.user_id.nunique(), len(d)
 t = d[d.role == "test"]
-print(f"\n[test] 學生 {t.user_id.nunique()}（{t.user_id.nunique()/tot_u:.1%}）列 {len(t):,}（{len(t)/tot_r:.1%}）答錯率 {t.wrong.mean():.3f}")
+print(f"\n[test] students {t.user_id.nunique()} ({t.user_id.nunique()/tot_u:.1%}) rows {len(t):,} ({len(t)/tot_r:.1%}) wrong rate {t.wrong.mean():.3f}")
 for k in ("47", "311"):
     a = d[d.skill_id == k]; b = t[t.skill_id == k]
-    print(f"  技能 {k}：test 學生 {b.user_id.nunique()}/{a.user_id.nunique()}（{b.user_id.nunique()/a.user_id.nunique():.1%}）列 {len(b):,}/{len(a):,}（{len(b)/len(a):.1%}）")
-print("\n[5-fold]（trainval 內）")
+    print(f"  skill {k}: test students {b.user_id.nunique()}/{a.user_id.nunique()} ({b.user_id.nunique()/a.user_id.nunique():.1%}) rows {len(b):,}/{len(a):,} ({len(b)/len(a):.1%})")
+print("\n[5-fold] (within trainval)")
 tv_d = d[d.role == "trainval"]
 rows = []
 for f in range(N_FOLDS):
@@ -69,7 +69,7 @@ for f in range(N_FOLDS):
                  "序列": len(s), "序列≥6": int((s.L >= 6).sum()), "序列≥11": int((s.L >= 11).sum()),
                  "47列": int((g.skill_id == "47").sum()), "311列": int((g.skill_id == "311").sum())})
 print(pd.DataFrame(rows).to_string(index=False))
-print("\nfold 列數最大/最小 =", round(max(r["列"] for r in rows) / min(r["列"] for r in rows), 2),
-      "| 答錯率範圍", min(r["答錯率"] for r in rows), "–", max(r["答錯率"] for r in rows))
-print(f"test 序列 {len(seq[seq.role=='test'])}，其中 ≥6：{int((seq[seq.role=='test'].L>=6).sum())}，≥11：{int((seq[seq.role=='test'].L>=11).sum())}")
-print("trainval 列數", len(tv_d), "答錯率", round(tv_d.wrong.mean(), 3), "| 全部答錯率", round(d.wrong.mean(), 3))
+print("\nfold max/min number of rows =", round(max(r["rows"] for r in rows) / min(r["rows"] for r in rows), 2),
+      "| wrong-rate range", min(r["wrong rate"] for r in rows), "–", max(r["wrong rate"] for r in rows))
+print(f"test sequences {len(seq[seq.role=='test'])}, of which >=6: {int((seq[seq.role=='test'].L>=6).sum())}, >=11: {int((seq[seq.role=='test'].L>=11).sum())}")
+print("trainval rows", len(tv_d), "wrong rate", round(tv_d.wrong.mean(), 3), "| overall wrong rate", round(d.wrong.mean(), 3))

@@ -1,6 +1,6 @@
-== 1. 精熟規則（單一技能、original==1，序列 = 學生×技能）==
-序列數： 2186
-序列結尾連續答對數 end_run 分布：
+== 1. Mastery rule (single skill, original==1, sequence = student x skill) ==
+number of sequences: 2186
+distribution of the trailing run of correct answers end_run:
  end_run
 0    0.253
 1    0.137
@@ -9,8 +9,8 @@
 4    0.070
 5    0.123
 6    0.172
-出現過 ≥3 連對的序列： 0.752 | 其中第一次 3 連對後還有繼續作答（rows_after_first3>0）： 1406 （占全部 3 連對序列 0.856 ）
-3 連對後還繼續的列數分布（只看 >0）：
+sequences that ever had >=3 correct in a row: 0.752 | of these, sequences that kept answering after the first 3-in-a-row (rows_after_first3>0): 1406 (share of all 3-in-a-row sequences 0.856 )
+distribution of the number of rows continuing after 3 in a row (only >0):
  count    1406.0
 mean       16.7
 std        17.9
@@ -19,7 +19,7 @@ min         1.0
 50%        10.0
 75%        22.0
 max       144.0
-最長連對數 max_run 分布：
+distribution of the longest run max_run:
  max_run
 0    148
 1    251
@@ -28,7 +28,7 @@ max       144.0
 4    228
 5    273
 6    704
-未達 3 連對的序列（沒精熟就停）： 543 條；其長度分布：
+sequences that never reached 3 in a row (stopped without mastery): 543 ; their length distribution:
  count    543.0
 mean       6.0
 std        6.7
@@ -37,7 +37,7 @@ min        1.0
 50%        4.0
 75%        7.0
 max       60.0
-序列長度 L 計數（1–25）：
+counts of sequence length L (1-25):
  L
 1     174
 2      48
@@ -64,20 +64,20 @@ max       60.0
 23     23
 24     27
 25    444
-L == first3（第一次 3 連對就是最後一題）占 3 連對序列： 0.14424832623250153
-L>=11 的序列 1126 條；前 10 題內已出現 3 連對的序列：871
-L>=6 的序列 1632 條；前 5 題內已出現 3 連對的序列：852
+L == first3 (the first 3-in-a-row is the last question), share of 3-in-a-row sequences: 0.14424832623250153
+L>=11  sequences 1126 ; of these, sequences with a 3-in-a-row within the first  10  questions: 871
+L>=6  sequences 1632 ; of these, sequences with a 3-in-a-row within the first  5  questions: 852
 
-== 1b. 位置 vs 答錯率（單一技能目標列）==
+== 1b. Position vs wrong rate (single-skill target rows) ==
        rows  wrong
 pos               
 1      2186  0.417
 2-4    5814  0.351
 5-10   8845  0.350
 11+   19203  0.358
-第 11 列（序列長度≥11）：n=1126，答錯率=0.385；同批序列的全部列答錯率=0.365；全部列=0.358
-第 6 列（序列長度≥6）：n=1632，答錯率=0.354；同批序列的全部列答錯率=0.361；全部列=0.358
-答錯率 by pos 1..15：
+row 11 (sequence length>=11): n=1126, wrong rate=0.385; wrong rate of all rows of the same sequences=0.365; all rows=0.358
+row 6 (sequence length>=6): n=1632, wrong rate=0.354; wrong rate of all rows of the same sequences=0.361; all rows=0.358
+wrong rate by pos 1..15:
  pos
 1     0.417
 2     0.379
@@ -95,39 +95,39 @@ pos
 14    0.365
 15    0.405
 
-== 2. 第 1 題沒有歷史 ==
-pos==1 的列： 2186 = 0.061 的目標列；答錯率 0.417
-L==1 的序列： 174 （0.080）；L<=2：0.102
-第一列之前，同學生在 47/311 範圍內其他列（任何技能）的筆數>0 的序列數： 443 / 2186
+== 2. The 1st question has no history ==
+rows with pos==1: 2186 = 0.061 of the target rows; wrong rate 0.417
+sequences with L==1: 174 (0.080); L<=2: 0.102
+sequences where the same student has >0 other rows (any skill) within the 47/311 range before the first row: 443 / 2186
 
-== 3. 多技能列 ==
-含 47/311 的多技能列： 3 {'47_63_70_77': 3} | original： {1: 3}
-  這些學生在單一技能 47 的列：39
-  這些學生在單一技能 311 的列：70
-  多技能列占（單一 + 多技能）目標列： 8.321544478655238e-05
+== 3. Multi-skill rows ==
+multi-skill rows containing 47/311: 3 {'47_63_70_77': 3} | original: {1: 3}
+  rows of these students in the single skill 47 :39
+  rows of these students in the single skill 311 :70
+  share of multi-skill rows among (single + multi-skill) target rows: 8.321544478655238e-05
 
-== 4. 鷹架題（original==0）==
-{'311': 6942, '47': 2} | 有鷹架的學生×技能序列： 503
-鷹架列的前一列（同學生按 order_id）：original=1 且答錯： 0.312 | original=0（連續鷹架）： 0.617 | original=1 且答對： 0.07
-鷹架列的 correct 分布： {1: 5286, 0: 1658}
-first_action by skill（目標列）：
+== 4. Scaffolding questions (original==0) ==
+{'311': 6942, '47': 2} | student x skill sequences with scaffolding: 503
+row before a scaffolding row (same student, by order_id): original=1 and wrong: 0.312 | original=0 (consecutive scaffolding): 0.617 | original=1 and correct: 0.07
+distribution of correct in scaffolding rows: {1: 5286, 0: 1658}
+first_action by skill (target rows):
  first_action      0     1    2
 skill_id                      
 311           15511  1179  621
 47            16402  2335    0
-主題目之後緊接鷹架列的比例 by first_action：
+share of main questions immediately followed by a scaffolding row, by first_action:
  first_action
 0    0.065
 1    0.003
 2    0.918
-主題目之後緊接鷹架列的比例 by correct：
+share of main questions immediately followed by a scaffolding row, by correct:
  correct
 0    0.168
 1    0.021
 
-== 5. opportunity_original 與 order_id 名次不一致 ==
-不一致列： 180 | 涉及序列： 10 | by skill： {'47': 180}
-gap 分位數（不一致列）：
+== 5. opportunity_original inconsistent with the order_id rank ==
+inconsistent rows: 180 | sequences involved: 10 | by skill: {'47': 180}
+quantiles of gap (inconsistent rows):
  count    180.0
 mean     372.1
 std      342.7
@@ -136,5 +136,5 @@ min        1.0
 50%      181.5
 75%      693.0
 max      925.0
-序列內 gap 單調不減？ 1.0
-gap 在序列第 1 列 ≠ 0 的序列： 0
+is the gap within a sequence monotonically non-decreasing? 1.0
+sequences whose gap at row 1 of the sequence is != 0: 0

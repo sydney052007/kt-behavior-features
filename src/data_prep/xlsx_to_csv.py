@@ -1,9 +1,9 @@
-"""把 ASSISTments xlsx 轉成 csv（python-calamine，比 openpyxl 快很多）。
+"""Convert an ASSISTments xlsx to csv (python-calamine, much faster than openpyxl).
 
-注意：原版 skill_builder_data.xlsx 的表頭列被放在「最後一列」（第一列就是資料），
-所以讀取時用 header=None，套用官方欄位名稱，並丟掉內容是欄位名稱的那一列
-（否則多出 1 列、整欄變成文字型態）。修正版多一欄無名稱的列號 'Unnamed: 0'，會被丟掉。
-用法：python src/data_prep/xlsx_to_csv.py <in.xlsx> <out.csv> [--no-header]
+Note: in the original skill_builder_data.xlsx the header row is placed on the "last row" (the first row is already data),
+so it is read with header=None, the official column names are applied, and the row whose content is the column names is dropped
+(otherwise there is 1 extra row and whole columns become text type). The corrected version has an extra unnamed row-number column 'Unnamed: 0', which is dropped.
+Usage: python src/data_prep/xlsx_to_csv.py <in.xlsx> <out.csv> [--no-header]
 """
 import sys, time
 import pandas as pd
@@ -23,7 +23,7 @@ if no_header:
     assert df.shape[1] == len(ORIG_COLS), df.shape
     df.columns = ORIG_COLS
     is_header = df["order_id"].astype(str) == "order_id"
-    print("表頭列（出現在資料中間或結尾）數：", int(is_header.sum()), "位置：", df.index[is_header].tolist(), flush=True)
+    print("Number of header rows (found in the middle or at the end of the data):", int(is_header.sum()), "position:", df.index[is_header].tolist(), flush=True)
     df = df[~is_header].reset_index(drop=True)
 else:
     df = pd.read_excel(src, engine="calamine")

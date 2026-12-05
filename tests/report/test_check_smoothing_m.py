@@ -1,4 +1,4 @@
-"""check_smoothing_m.py 的測試。可直接用 python3 tests/report/test_check_smoothing_m.py 跑（不需要 pytest）。"""
+"""Tests of check_smoothing_m.py. Run directly with python3 tests/report/test_check_smoothing_m.py (pytest is not needed)."""
 import os
 import sys
 
@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src"))
-import _setup_path  # noqa: F401,E402  # 把 src/ 底下所有子資料夾加進 import 路徑
+import _setup_path  # noqa: F401,E402  # add every subfolder of src/ to the import path
 from check_smoothing_m import (OUT_TXT, assert_trainval_only, estimate, load_trainval, mle,  # noqa: E402
                                mom, problem_counts)
 from features_r1 import ITEM_M  # noqa: E402
@@ -21,7 +21,7 @@ def _tv():
 
 
 def _simulate(a=2.0, b=1.0, n_problems=3000, n_each=30, seed=0):
-    """已知 Beta(a, b) 先驗（m = a + b）的模擬題目，檢查估計器能還原 m。"""
+    """A simulated set of items with a known Beta(a, b) prior (m = a + b); checks that the estimator recovers m."""
     rng = np.random.default_rng(seed)
     p = rng.beta(a, b, n_problems)
     n = np.full(n_problems, float(n_each))
@@ -42,7 +42,7 @@ def test_mle_recovers_known_m():
 
 
 def test_moments_nan_when_no_difficulty_spread():
-    """所有題目答對率相同（只有抽樣變異）時 tau2 <= 0，m 不可估 → NaN，不會丟出錯誤。"""
+    """When all items have the same correct rate (only sampling variation), tau2 <= 0 and m cannot be estimated -> NaN, no error is raised."""
     n = np.full(50, 100.0)
     k = np.full(50, 60.0)
     assert np.isnan(mom(n, k)[2])
@@ -62,16 +62,16 @@ def test_rejects_test_rows():
             fn(bad)
         except AssertionError:
             continue
-        raise RuntimeError(f"{fn.__name__} 沒有擋下 test 列")
+        raise RuntimeError(f"{fn.__name__} did not block the test rows")
 
 
 def test_estimate_matches_adopted_m_and_file():
     overall, per_fold = estimate(_tv())
     assert overall["m_adopted"].tolist() == [ITEM_M["47"], ITEM_M["311"]]
     assert overall["mle_converged"].all() and len(per_fold) == 5
-    # method of moments 的整體估計四捨五入後要等於目前採用的 m（只回報，不改 m）
+    # the overall method-of-moments estimate, rounded, must equal the currently adopted m (report only, m is not changed)
     assert [int(round(x)) for x in overall["m_moments"]] == [5, 20]
-    # 每題計數的總和 = 該技能列數
+    # the sum of the per-item counts = the number of rows of that skill
     for s in ("47", "311"):
         n, _ = problem_counts(_tv()[_tv()["skill_id"] == s])
         assert n.sum() == (_tv()["skill_id"] == s).sum()
@@ -82,7 +82,7 @@ def test_output_text_has_only_aggregates():
     text = open(OUT_TXT, encoding="utf-8").read()
     for bad in ("user_id", "order_id", "problem_id", "school_id"):
         assert bad not in text, bad
-    assert "30,516" in text and "不修改 m" in text
+    assert "30,516" in text and "does not change m" in text
 
 
 if __name__ == "__main__":
@@ -90,4 +90,4 @@ if __name__ == "__main__":
     for t in tests:
         t()
         print("ok", t.__name__)
-    print(f"{len(tests)} 個測試全過")
+    print(f"All {len(tests)} tests passed")

@@ -1,21 +1,21 @@
-"""item_diff 平滑參數 m 的估計依據（技能 47 → 5、技能 311 → 20 是怎麼來的）。
+"""Basis for the estimate of the smoothing parameter m of item_diff (where skill 47 -> 5 and skill 311 -> 20 come from).
 
-item_diff = (答對數 + m × p̄) / (作答數 + m)，m 是「先驗的虛擬作答數」，固定不調（CLAUDE.md「已決定」）。
-這支腳本用 trainval 的題目答對率，重新估一次每個技能的 m，只用來核對、不用來改 m：
+item_diff = (number correct + m * p_bar) / (number of answers + m); m is the "number of prior pseudo-answers" and is fixed, not tuned (a decided design parameter, see the "Protocol" section of README.md).
+This script re-estimates m of each skill from the item correct rates of trainval, used only as a check, not to change m:
 
-  * method of moments：各題答對率的變異數 = 二項抽樣的變異 + 題目真正難度的變異（tau2），
-    把 tau2 解出來，Beta 先驗的 a+b = p̄(1-p̄)/tau2 - 1 就是 m。
-  * MLE：假設每題的答對機率服從 Beta(a, b)，作答數 n、答對數 k 服從 beta-binomial，
-    直接最大化對數概似，m = a + b。
-  * 另外對 5 個 fold 各用「訓練列」（fold != k）重算 method of moments，看 m 穩不穩。
+  * method of moments: the variance of the item correct rates = binomial sampling variance + the variance of the true item difficulty (tau2);
+    solve for tau2, and a+b = p_bar(1-p_bar)/tau2 - 1 of the Beta prior is m.
+  * MLE: assume the correct probability of each item follows Beta(a, b), the number of answers n and the number correct k follow a beta-binomial,
+    maximize the log-likelihood directly, m = a + b.
+  * In addition, the method of moments is recomputed for each of the 5 folds with the "training rows" (fold != k), to see whether m is stable.
 
-資料範圍：只用 role == "trainval" 的列（30,516 列）。載入後第一件事就是丟掉 test 列，
-並用 assert 確認；test 的 262 位學生不參與任何統計。
-輸出只有彙總（每個技能一列、每個 fold 一列），不含任何學生層級或題目層級的列。
+Data range: only rows with role == "trainval" (30,516 rows). The first thing after loading is dropping the test rows,
+confirmed with an assert; the 262 test students take no part in any statistic.
+The output is aggregates only (one row per skill, one row per fold), with no student-level or item-level rows.
 
-用法（在 repo 根目錄）：
+Usage (from the repository root):
     python3 src/report/check_smoothing_m.py
-輸出：印出結果，同時存成 results/01_preprocessing/smoothing_m_estimate.txt
+Output: prints the result and also stores it as results/01_preprocessing/smoothing_m_estimate.txt
 """
 import os
 import sys
@@ -26,7 +26,7 @@ from scipy.optimize import minimize
 from scipy.stats import betabinom
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # src/
-import _setup_path  # noqa: F401,E402  # 把 src/ 底下所有子資料夾加進 import 路徑
+import _setup_path  # noqa: F401,E402  # add every subfolder of src/ to the import path
 from features import MAIN_PATH, OUT_PATH  # noqa: E402
 from features_r1 import ITEM_M  # noqa: E402
 
@@ -37,16 +37,16 @@ SKILLS = ["47", "311"]
 
 
 def assert_trainval_only(df: pd.DataFrame) -> None:
-    """程式內保證：沒有任何 test 列（test 的 fold = -1）。"""
-    assert (df["role"] == "trainval").all(), "含 role != trainval 的列（test 不能碰）"
-    assert df["fold"].between(0, 4).all(), "fold 不在 0–4"
+    """Guaranteed in the code: there are no test rows (fold of test = -1)."""
+    assert (df["role"] == "trainval").all(), "contains rows with role != trainval (test must not be touched)"
+    assert df["fold"].between(0, 4).all(), "fold is not in 0-4"
 
 
 def load_trainval() -> pd.DataFrame:
-    """讀 features_r0.csv（取 role、fold）與 main_s47_311.csv（取 problem_id），丟掉 test 列後回傳。
+    """Read features_r0.csv (role, fold) and main_s47_311.csv (problem_id), drop the test rows and return the rest.
 
-    注意：features_r0.csv 本身含 test 列，所以要先讀進來才能用 role 篩；篩完立刻只留 trainval，
-    之後所有統計都在篩完的資料上算。"""
+    Note: features_r0.csv itself contains test rows, so it must be read first to filter by role; right after filtering only trainval is kept,
+    and all later statistics are computed on the filtered data."""
     f = pd.read_csv(OUT_PATH, usecols=KEY + ["correct", "role", "fold"], dtype={"skill_id": str})
     m = pd.read_csv(MAIN_PATH, usecols=KEY + ["problem_id", "correct"], dtype={"skill_id": str})
     d = f.merge(m, on=KEY, validate="one_to_one", suffixes=("", "_m"))
@@ -59,23 +59,23 @@ def load_trainval() -> pd.DataFrame:
 
 
 def problem_counts(g: pd.DataFrame):
-    """每題的 (作答數 n, 答對數 k)。"""
+    """(number of answers n, number correct k) of each item."""
     s = g.groupby("problem_id")["correct"].agg(n="size", k="sum")
     return s["n"].to_numpy(float), s["k"].to_numpy(float)
 
 
 def mom(n: np.ndarray, k: np.ndarray):
-    """method of moments：回傳 (p̄, tau2, m)。tau2 <= 0 時 m 無法估（回傳 NaN）。"""
+    """Method of moments: returns (p_bar, tau2, m). When tau2 <= 0, m cannot be estimated (returns NaN)."""
     pbar = k.sum() / n.sum()
     p = k / n
-    # 各題答對率圍繞 p̄ 的加權變異 − 純二項抽樣預期的變異 = 題目難度真正的變異 tau2
+    # weighted variance of the item correct rates around p_bar - the variance expected from pure binomial sampling = the true variance of item difficulty, tau2
     tau2 = (n * (p - pbar) ** 2).sum() / n.sum() - pbar * (1 - pbar) * len(n) / n.sum()
     m = pbar * (1 - pbar) / tau2 - 1 if tau2 > 0 else np.nan
     return pbar, tau2, m
 
 
 def mle(n: np.ndarray, k: np.ndarray, start):
-    """beta-binomial 的最大概似（Nelder-Mead，對 log(a)、log(b) 搜尋）；回傳 ((a, b), 是否收斂)。"""
+    """Maximum likelihood of the beta-binomial (Nelder-Mead, searching over log(a), log(b)); returns ((a, b), whether it converged)."""
     nll = lambda th: -betabinom.logpmf(k, n, np.exp(th[0]), np.exp(th[1])).sum()
     r = minimize(nll, np.log(start), method="Nelder-Mead",
                  options=dict(xatol=1e-8, fatol=1e-10, maxiter=5000))
@@ -83,7 +83,7 @@ def mle(n: np.ndarray, k: np.ndarray, start):
 
 
 def estimate(tv: pd.DataFrame):
-    """回傳 (各技能整體估計表, 各 fold 的 method of moments 表)。傳進來的資料必須只有 trainval。"""
+    """Returns (overall estimate table per skill, method-of-moments table per fold). The data passed in must be trainval only."""
     assert_trainval_only(tv)
     rows = []
     for s in SKILLS:
@@ -110,16 +110,16 @@ def main() -> None:
     tv = load_trainval()
     overall, per_fold = estimate(tv)
     lines = []
-    lines.append("=== item_diff 平滑參數 m 的重新估計（只用 trainval）===")
-    lines.append(f"輸入列：role == trainval，共 {len(tv):,} 列（技能 47：{(tv.skill_id == '47').sum():,}；"
-                 f"技能 311：{(tv.skill_id == '311').sum():,}）；fold 0–4；已丟掉 test 列，程式內 assert。")
-    lines.append("\n各技能整體（trainval 全部列）：")
+    lines.append("=== re-estimation of the smoothing parameter m of item_diff (trainval only) ===")
+    lines.append(f"input rows: role == trainval, {len(tv):,} rows in total (skill 47: {(tv.skill_id == '47').sum():,}; "
+                 f"skill 311: {(tv.skill_id == '311').sum():,}); fold 0-4; test rows were dropped, asserted in the code.")
+    lines.append("\noverall per skill (all trainval rows):")
     lines.append(overall.round(4).to_string(index=False))
-    lines.append("\n各 fold：用訓練列（fold != k）重算 method of moments")
+    lines.append("\neach fold: recompute the method of moments with the training rows (fold != k)")
     lines.append(per_fold.round(4).to_string(index=False))
     lines.append(per_fold.drop(columns="fold").agg(["mean", "std", "min", "max"]).round(4).to_string())
-    lines.append("\n目前採用：" + "、".join(f"技能 {s} → m = {ITEM_M[s]}" for s in SKILLS)
-                 + "（固定不調；這支腳本只回報重新估計的數字，不修改 m）。")
+    lines.append("\ncurrently adopted: " + ", ".join(f"skill {s} -> m = {ITEM_M[s]}" for s in SKILLS)
+                 + " (fixed, not tuned; this script only reports the re-estimated numbers and does not change m).")
     text = "\n".join(lines)
     print(text)
     with open(OUT_TXT, "w", encoding="utf-8") as fh:

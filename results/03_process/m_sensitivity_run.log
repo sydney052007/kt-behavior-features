@@ -1,27 +1,27 @@
-[m_sens] trainval 30,516 列（丟掉 test 5,532 列）
-[m_sens] 採用值與既有結果一致：4 組各 fold A ROC-AUC 最大差 0.0e+00 < 1e-09
-[m_sens] adopted  (m47=5, m311=20) LR R0d A ROC-AUC 0.7468   (累計 13s)
-[m_sens] adopted  (m47=5, m311=20) LR R1  A ROC-AUC 0.7516   (累計 13s)
-[m_sens] adopted  (m47=5, m311=20) RF R0d A ROC-AUC 0.7479   (累計 13s)
-[m_sens] adopted  (m47=5, m311=20) RF R1  A ROC-AUC 0.7576   (累計 13s)
-[m_sens] m47=4    (m47=4, m311=20) LR R0d A ROC-AUC 0.7469   (累計 28s)
-[m_sens] m47=4    (m47=4, m311=20) LR R1  A ROC-AUC 0.7517   (累計 28s)
-[m_sens] m47=4    (m47=4, m311=20) RF R0d A ROC-AUC 0.7477   (累計 28s)
-[m_sens] m47=4    (m47=4, m311=20) RF R1  A ROC-AUC 0.7576   (累計 28s)
-[m_sens] m47=6    (m47=6, m311=20) LR R0d A ROC-AUC 0.7468   (累計 43s)
-[m_sens] m47=6    (m47=6, m311=20) LR R1  A ROC-AUC 0.7515   (累計 43s)
-[m_sens] m47=6    (m47=6, m311=20) RF R0d A ROC-AUC 0.7480   (累計 43s)
-[m_sens] m47=6    (m47=6, m311=20) RF R1  A ROC-AUC 0.7573   (累計 43s)
-[m_sens] m311=16  (m47=5, m311=16) LR R0d A ROC-AUC 0.7469   (累計 59s)
-[m_sens] m311=16  (m47=5, m311=16) LR R1  A ROC-AUC 0.7516   (累計 59s)
-[m_sens] m311=16  (m47=5, m311=16) RF R0d A ROC-AUC 0.7478   (累計 59s)
-[m_sens] m311=16  (m47=5, m311=16) RF R1  A ROC-AUC 0.7576   (累計 59s)
-[m_sens] m311=24  (m47=5, m311=24) LR R0d A ROC-AUC 0.7467   (累計 75s)
-[m_sens] m311=24  (m47=5, m311=24) LR R1  A ROC-AUC 0.7515   (累計 75s)
-[m_sens] m311=24  (m47=5, m311=24) RF R0d A ROC-AUC 0.7478   (累計 75s)
-[m_sens] m311=24  (m47=5, m311=24) RF R1  A ROC-AUC 0.7572   (累計 75s)
+[m_sens] trainval 30,516 rows (dropped 5,532 test rows)
+[m_sens] the adopted value matches the existing result: max difference of the per-fold A ROC-AUC of the 4 groups 0.0e+00 < 1e-09
+[m_sens] adopted  (m47=5, m311=20) LR R0d A ROC-AUC 0.7468   (cumulative 13s)
+[m_sens] adopted  (m47=5, m311=20) LR R1  A ROC-AUC 0.7516   (cumulative 13s)
+[m_sens] adopted  (m47=5, m311=20) RF R0d A ROC-AUC 0.7479   (cumulative 13s)
+[m_sens] adopted  (m47=5, m311=20) RF R1  A ROC-AUC 0.7576   (cumulative 13s)
+[m_sens] m47=4    (m47=4, m311=20) LR R0d A ROC-AUC 0.7469   (cumulative 28s)
+[m_sens] m47=4    (m47=4, m311=20) LR R1  A ROC-AUC 0.7517   (cumulative 28s)
+[m_sens] m47=4    (m47=4, m311=20) RF R0d A ROC-AUC 0.7477   (cumulative 28s)
+[m_sens] m47=4    (m47=4, m311=20) RF R1  A ROC-AUC 0.7576   (cumulative 28s)
+[m_sens] m47=6    (m47=6, m311=20) LR R0d A ROC-AUC 0.7468   (cumulative 43s)
+[m_sens] m47=6    (m47=6, m311=20) LR R1  A ROC-AUC 0.7515   (cumulative 43s)
+[m_sens] m47=6    (m47=6, m311=20) RF R0d A ROC-AUC 0.7480   (cumulative 43s)
+[m_sens] m47=6    (m47=6, m311=20) RF R1  A ROC-AUC 0.7573   (cumulative 43s)
+[m_sens] m311=16  (m47=5, m311=16) LR R0d A ROC-AUC 0.7469   (cumulative 59s)
+[m_sens] m311=16  (m47=5, m311=16) LR R1  A ROC-AUC 0.7516   (cumulative 59s)
+[m_sens] m311=16  (m47=5, m311=16) RF R0d A ROC-AUC 0.7478   (cumulative 59s)
+[m_sens] m311=16  (m47=5, m311=16) RF R1  A ROC-AUC 0.7576   (cumulative 59s)
+[m_sens] m311=24  (m47=5, m311=24) LR R0d A ROC-AUC 0.7467   (cumulative 75s)
+[m_sens] m311=24  (m47=5, m311=24) LR R1  A ROC-AUC 0.7515   (cumulative 75s)
+[m_sens] m311=24  (m47=5, m311=24) RF R0d A ROC-AUC 0.7478   (cumulative 75s)
+[m_sens] m311=24  (m47=5, m311=24) RF R1  A ROC-AUC 0.7572   (cumulative 75s)
 
-=== 各設定的 A ROC-AUC 平均、相對採用值的差 ===
+=== mean A ROC-AUC of each setting, difference from the adopted value ===
 setting  m_47  m_311 model_type features    value  delta_vs_adopted  n_folds_better
 adopted     5     20         LR      R0d +0.74684          +0.00000             NaN
 adopted     5     20         LR       R1 +0.75160          +0.00000             NaN
@@ -54,12 +54,12 @@ m311=24     5     24         RF      R0d +0.74775          -0.00015             
 m311=24     5     24         RF       R1 +0.75725          -0.00031             NaN
 m311=24     5     24         RF R1 - R0d +0.00950          -0.00016        +5.00000
 
-=== 判準 ===
+=== criterion ===
 model_type features  max_abs_delta_auc  min_folds_better_r1_minus_r0d verdict
-        LR      R0d           0.000147                              5     不敏感
-        LR       R1           0.000102                              5     不敏感
-        RF      R0d           0.000155                              5     不敏感
-        RF       R1           0.000311                              5     不敏感
-       all      all                NaN                           <NA>     不敏感
+        LR      R0d           0.000147                              5     insensitive
+        LR       R1           0.000102                              5     insensitive
+        RF      R0d           0.000155                              5     insensitive
+        RF       R1           0.000311                              5     insensitive
+       all      all                NaN                           <NA>     insensitive
 
-[m_sens] 完成（75s）；已寫出 results/02_analysis/m_sensitivity_cv.csv、results/02_analysis/m_sensitivity_verdict.csv
+[m_sens] done (75s); wrote results/02_analysis/m_sensitivity_cv.csv, results/02_analysis/m_sensitivity_verdict.csv

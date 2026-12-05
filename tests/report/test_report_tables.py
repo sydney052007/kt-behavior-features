@@ -1,7 +1,7 @@
-"""報告用寬表的測試。可直接用 python3 tests/report/test_report_tables.py 跑。
+"""Tests of the wide report tables. Run directly with python3 tests/report/test_report_tables.py.
 
-重點：寬表裡的每個數字都必須能在它的來源長格式檔案中找到相同的值（寬表不重算任何東西）；
-數值欄是數字、字串欄只放格式化文字；磁碟上的表與重新產生的結果完全相同（沒有過期）。
+Key points: every number in a wide table must find the same value in its source long-format files (the wide tables recompute nothing);
+numeric columns are numbers, string columns hold only formatted text; the tables on disk are exactly equal to the regenerated ones (not stale).
 """
 import os
 import re
@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src"))
-import _setup_path  # noqa: F401,E402  # 把 src/ 底下所有子資料夾加進 import 路徑
+import _setup_path  # noqa: F401,E402  # add every subfolder of src/ to the import path
 from make_report_tables import FEATS, ID_COLS, OUT, R2, build_all, rd  # noqa: E402
 
 _cache = {}
@@ -24,7 +24,7 @@ def _tables():
 
 
 def _read(name):
-    """讀磁碟上的寬表；*_str 欄位明確讀成文字（csv 沒有型別，內容像 "0.4834" 的字串會被當成數字）。"""
+    """Read a wide table from disk; the *_str columns are read explicitly as text (csv has no types; a string like "0.4834" would be taken as a number)."""
     header = pd.read_csv(OUT + name + ".csv", nrows=0).columns
     dtype = {c: str for c in header if c.endswith("_str") or c == "max_depth"}
     return pd.read_csv(OUT + name + ".csv", dtype=dtype, keep_default_na=False, na_values=[""])
@@ -35,7 +35,7 @@ def _numeric_cols(df):
 
 
 def _source_numbers(files):
-    """來源檔案裡所有數值儲存格（排除布林與 NaN），用 float 表示。"""
+    """All numeric cells of the source files (excluding booleans and NaN), as float."""
     vals = set()
     for f in files:
         d = pd.read_csv(R2 + f, dtype={"max_depth": str}, keep_default_na=False, na_values=[""])
@@ -59,7 +59,7 @@ def test_all_expected_tables_exist_and_match_fresh_build():
         disk, fresh = _read(name), info["df"]
         assert list(disk.columns) == list(fresh.columns), name
         pd.testing.assert_frame_equal(disk, fresh.reset_index(drop=True), check_exact=True, check_dtype=False,
-                                      obj=f"{name}（磁碟 vs 重新產生）")
+                                      obj=f"{name} (disk vs regenerated)")
 
 
 def test_every_number_is_found_in_source_files():
@@ -71,9 +71,9 @@ def test_every_number_is_found_in_source_files():
             col = df[c]
             if pd.api.types.is_bool_dtype(col):
                 continue
-            assert pd.api.types.is_numeric_dtype(col), f"{name}.{c} 應該是數值欄，卻是 {col.dtype}"
+            assert pd.api.types.is_numeric_dtype(col), f"{name}.{c} should be a numeric column, but it is {col.dtype}"
             for v in col.dropna():
-                assert float(v) in src, f"{name}.{c} 的 {v} 在來源 {info['sources']} 找不到"
+                assert float(v) in src, f"{v} of {name}.{c} was not found in the source {info['sources']}"
                 n += 1
         assert n > 0, name
 
@@ -83,11 +83,11 @@ def test_numeric_columns_are_not_strings_and_string_columns_are_text():
         df = _read(name)
         for c in df.columns:
             if c.endswith("_str"):
-                assert df[c].map(lambda x: isinstance(x, str)).all(), f"{name}.{c} 應該是字串"
+                assert df[c].map(lambda x: isinstance(x, str)).all(), f"{name}.{c} should be a string"
             elif c in ID_COLS:
                 continue
             else:
-                assert pd.api.types.is_numeric_dtype(df[c]) or pd.api.types.is_bool_dtype(df[c]), f"{name}.{c} 不是數值欄（{df[c].dtype}）"
+                assert pd.api.types.is_numeric_dtype(df[c]) or pd.api.types.is_bool_dtype(df[c]), f"{name}.{c} is not a numeric column ({df[c].dtype})"
 
 
 def test_formatted_strings_agree_with_numeric_columns():
@@ -101,8 +101,8 @@ def test_formatted_strings_agree_with_numeric_columns():
                 assert tokens, (name, c, s)
                 row_vals = [float(v) for v in df.loc[i, num].dropna()]
                 for t in tokens:
-                    assert any(abs(float(t) - round(v, 4)) < 1e-9 for v in row_vals), f"{name}.{c}[{i}] = {s!r} 的 {t} 對不到同一列的數值欄"
-                assert all(len(t.split(".")[1]) == 4 for t in tokens)                  # 4 位小數
+                    assert any(abs(float(t) - round(v, 4)) < 1e-9 for v in row_vals), f"the {t} of {name}.{c}[{i}] = {s!r} does not match the numeric column of the same row"
+                assert all(len(t.split(".")[1]) == 4 for t in tokens)                  # 4 decimals
 
 
 def test_a_b_c_are_separate_tables_with_expected_columns():
@@ -110,19 +110,19 @@ def test_a_b_c_are_separate_tables_with_expected_columns():
     a, c = t["a_main_A"]["df"], t["a_main_C"]["df"]
     for m in ["roc_auc", "pr_auc", "f1", "accuracy"]:
         assert f"{m}_mean" in a.columns and f"{m}_sd" in a.columns and f"{m}_str" in a.columns
-    assert not any(col.startswith(("t6_", "t11_")) for col in a.columns)             # A 表沒有 C 的欄
+    assert not any(col.startswith(("t6_", "t11_")) for col in a.columns)             # the A table has no columns of C
     for tag in ["t6", "t11"]:
         for m in ["roc_auc", "pr_auc"]:
             assert {f"{tag}_{m}", f"{tag}_{m}_ci_low", f"{tag}_{m}_ci_high", f"{tag}_{m}_str"} <= set(c.columns)
-    assert not any(col.endswith("_sd") for col in c.columns)                          # C 表沒有 A 的 sd 欄
+    assert not any(col.endswith("_sd") for col in c.columns)                          # the C table has no sd columns of A
     assert len(a) == len(c) == 6 and set(a["model_type"]) == {"LR", "RF"} and set(a["features"]) == set(FEATS)
-    # B 表：LR 與 RF 各一張，桶為列
+    # B tables: one each for LR and RF, buckets as rows
     for nm in ["d_position_bins_LR", "d_position_bins_RF"]:
         d = t[nm]["df"]
         assert list(d["bucket"]) == ["t=1", "t=2-4", "t=5-10", "t=11+"]
         for m in ["roc_auc", "pr_auc"]:
             assert all(f"{m}_{fs}" in d.columns for fs in FEATS)
-    # (c) ablation：14 組比較，同時有 A 與 C 的欄（規格如此）；(f) 三張網格各 3×3
+    # (c) ablation: 14 comparisons, with columns for both A and C (as specified); (f) three grids of 3x3 each
     ab = t["c_ablation"]["df"]
     assert len(ab) == 14 and {"roc_auc_mean", "pr_auc_mean", "delta_auc_mean", "n_folds_better", "t6_delta", "t6_ci_low", "t11_ci_high"} <= set(ab.columns)
     for fs in FEATS:
@@ -141,7 +141,7 @@ def test_spot_values_equal_the_long_format_files():
     assert (c.at[("LR", "R1"), "t6_roc_auc"], c.at[("LR", "R1"), "t6_roc_auc_ci_low"], c.at[("LR", "R1"), "t6_roc_auc_ci_high"]) == (src["value"], src["ci_low"], src["ci_high"])
     e = t["e_cross_school"]["df"]
     assert list(e["split"]) == ["student_split", "school_group", "student_split", "student_split", "school_group", "student_split", "school_group"]
-    # 各 fold 的絕對 AUC：LR 的平均要等於 r1_lr_cv.csv 的 A 平均
+    # absolute AUC of each fold: the mean of LR must equal the A mean of r1_lr_cv.csv
     g = t["g_fold_auc"]["df"].set_index(["model_type", "features"])
     for fs in FEATS:
         folds = [g.at[("LR", fs), f"roc_fold{k}"] for k in range(5)]
@@ -160,4 +160,4 @@ if __name__ == "__main__":
         except AssertionError as e:
             print(f"FAIL {t.__name__}: {e}")
             raise
-    print(f"\n全部 {len(tests)} 個測試通過")
+    print(f"\nAll {len(tests)} tests passed")

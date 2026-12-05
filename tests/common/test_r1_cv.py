@@ -1,6 +1,6 @@
-"""R0 / R0d / R1 交叉驗證的測試。可直接用 python3 tests/common/test_r1_cv.py 跑。
+"""Tests of the R0 / R0d / R1 cross-validation. Run directly with python3 tests/common/test_r1_cv.py.
 
-用真實資料的 R1 特徵跑一次 run_cv（每個 fold 內各算一次特徵）。
+Runs run_cv once with the real-data R1 features (features computed once inside each fold).
 """
 import os
 import sys
@@ -12,7 +12,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src"))
-import _setup_path  # noqa: F401,E402  # 把 src/ 底下所有子資料夾加進 import 路徑
+import _setup_path  # noqa: F401,E402  # add every subfolder of src/ to the import path
 from cv import run_cv  # noqa: E402
 from features_r1 import R1_FEATURES, load_r1_frame, make_fold_features  # noqa: E402
 
@@ -46,7 +46,7 @@ def test_train_val_students_disjoint_within_each_fold():
     tv, res = _cv()
     assert len(res.fold_users) == 5
     for f, (tr, va) in res.fold_users.items():
-        assert tr.isdisjoint(va), f"fold {f} 訓練與驗證學生有交集"
+        assert tr.isdisjoint(va), f"fold {f}: training and validation students overlap"
         assert va == set(tv.loc[tv["fold"] == f, "user_id"])
         assert tr == set(tv.loc[tv["fold"] != f, "user_id"])
 
@@ -65,12 +65,12 @@ def test_no_test_rows_anywhere():
     except AssertionError:
         pass
     else:
-        raise AssertionError("run_cv 應該拒絕含 test 列的資料")
+        raise AssertionError("run_cv should refuse data containing test rows")
 
 
 def test_threshold_uses_only_training_rows():
-    """把 fold 0『驗證列』的 correct 全部改成亂數，fold 0 的閾值與模型係數必須完全不變
-    （它們只由 fold 0 的訓練列決定）。"""
+    """Change the correct of the validation rows of fold 0 to random numbers: the threshold and model coefficients of fold 0 must be completely unchanged
+    (they are determined only by the training rows of fold 0)."""
     tv, res = _cv()
     mod = tv.copy()
     rng = np.random.default_rng(0)
@@ -81,7 +81,7 @@ def test_threshold_uses_only_training_rows():
         res2 = run_cv(mod, R1_FEATURES, _model, feature_builder=make_fold_features)
     assert res2.thresholds[0] == res.thresholds[0]
     assert np.array_equal(res2.models[0].named_steps["lr"].coef_, res.models[0].named_steps["lr"].coef_)
-    # 其他 fold 的訓練列含有被改過的 fold 0 列，所以它們的閾值應該不同（確認這個測試不是空轉）
+    # The training rows of the other folds contain the modified rows of fold 0, so their thresholds should differ (confirms this test is not idle)
     assert any(res2.thresholds[f] != res.thresholds[f] for f in range(1, 5))
 
 
@@ -106,4 +106,4 @@ if __name__ == "__main__":
         except AssertionError as e:
             print(f"FAIL {t.__name__}: {e}")
             raise
-    print(f"\n全部 {len(tests)} 個測試通過")
+    print(f"\nAll {len(tests)} tests passed")

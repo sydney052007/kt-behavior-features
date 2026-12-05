@@ -1,13 +1,13 @@
-"""報告用寬表：從 results/02_analysis 的長格式檔案整理成寬格式，輸出到 results/05_report_tables/。
+"""Wide report tables: reshape the long-format files of results/02_analysis into wide format and write them to results/05_report_tables/.
 
     python3 src/report/make_report_tables.py
-原則：
-  * 所有數字都直接取自長格式檔案，不重算任何統計量（只做篩選、並排、改欄名）。
-  * 列 = 比較對象（模型 × 特徵組…），欄 = 指標；每個指標有獨立的數值欄（mean、sd，或 value、ci_low、ci_high）。
-  * 另外每個指標有一個『格式化字串欄』（結尾 _str，4 位小數，CI 寫成 "0.7547 [0.7280, 0.7806]"）。
-    數值欄一律是數字，字串欄只放給人看的格式，兩者分開。
-  * A、B、C 各自一張表，不合併（c_ablation 依規格同時有 A 與 C 的欄，沒有 B）。
-  * 每張表的來源檔案記在 TABLES[表名]["sources"]，tests/report/test_report_tables.py 會檢查表內每個數字都能在來源檔案找到。
+Principles:
+  * All numbers are taken directly from the long-format files; no statistic is recomputed (only filtering, side-by-side placement and renaming columns).
+  * Rows = comparison objects (model x feature set ...), columns = metrics; each metric has separate numeric columns (mean, sd, or value, ci_low, ci_high).
+  * In addition each metric has a "formatted string column" (suffix _str, 4 decimals, a CI written as "0.7547 [0.7280, 0.7806]").
+    Numeric columns are always numbers, string columns only hold the human-readable format; the two are kept separate.
+  * A, B and C each get their own table, not merged (c_ablation has columns for both A and C as specified, no B).
+  * The source files of each table are recorded in TABLES[table name]["sources"]; tests/report/test_report_tables.py checks that every number in a table can be found in its source files.
 """
 import os
 
@@ -18,13 +18,13 @@ R2 = "results/02_analysis/"
 OUT = "results/05_report_tables/"
 FEATS = ["R0", "R0d", "R1"]
 FOLDS = [f"fold{k}" for k in range(5)]
-# 文字欄位（識別用，不是數值）；其餘欄位若不是 *_str 就必須是數值（或布林）
+# Text columns (for identification, not numeric); any other column that is not *_str must be numeric (or boolean)
 ID_COLS = {"model_type", "features", "setting", "analysis", "comparison", "group", "reference", "split", "bucket",
            "max_depth", "setting_R0", "setting_R0d", "setting_R1", "segment_type", "segment", "model", "note"}
 
 
 def rd(name):
-    """讀長格式檔案；max_depth 有字串 "None"，不能讓 pandas 當缺失值。"""
+    """Read the long-format files; max_depth has the string "None", which pandas must not treat as missing."""
     return pd.read_csv(R2 + name, dtype={"max_depth": str}, keep_default_na=False, na_values=[""])
 
 
@@ -36,7 +36,7 @@ def one(df, **kw):
     return sel.iloc[0]
 
 
-# ---- 格式化字串（4 位小數）
+# ---- formatted strings (4 decimals)
 def f4(x): return f"{x:.4f}"
 def pm(m, s): return f"{m:.4f} ± {s:.4f}"
 def ci(v, lo, hi): return f"{v:.4f} [{lo:.4f}, {hi:.4f}]"
@@ -49,7 +49,7 @@ def rf_setting(rf, model):
     return f"depth={r['max_depth']}, leaf={r['min_samples_leaf']}"
 
 
-# ====================================================================== (a) 主結果表：A 與 C
+# ====================================================================== (a) main result tables: A and C
 def table_a_main():
     lr, rf = rd("r1_lr_cv.csv"), rd("rf_cv.csv")
     A, C = [], []
@@ -79,7 +79,7 @@ def table_a_main():
     return pd.DataFrame(A), pd.DataFrame(C)
 
 
-# ====================================================================== (b) 配對差異：A 與 C
+# ====================================================================== (b) paired differences: A and C
 def table_b_paired():
     lr, rf = rd("r1_lr_paired.csv"), rd("rf_paired.csv")
     A, C = [], []
@@ -125,7 +125,7 @@ def table_c_ablation():
     return pd.DataFrame(rows)
 
 
-# ====================================================================== (d) 位置分桶 B
+# ====================================================================== (d) position buckets B
 def table_d_position():
     out = {}
     for mt, name in [("LR", "r1_lr_cv.csv"), ("RF", "rf_cv.csv")]:
@@ -136,7 +136,7 @@ def table_d_position():
             row = dict(bucket=g)
             n = {one(df, model=fs, group=g, metric="roc_auc")["n_rows"] for fs in FEATS}
             w = {one(df, model=fs, group=g, metric="wrong_rate")["value"] for fs in FEATS}
-            assert len(n) == 1 and len(w) == 1                         # 三組的列數與答錯率相同
+            assert len(n) == 1 and len(w) == 1                         # the three sets have the same number of rows and wrong rate
             row["n_rows"], row["wrong_rate"] = int(n.pop()), w.pop()
             for m in ["roc_auc", "pr_auc"]:
                 for fs in FEATS:
@@ -152,7 +152,7 @@ def table_d_position():
     return out
 
 
-# ====================================================================== (e) 跨學校並排
+# ====================================================================== (e) cross-school side by side
 def table_e_cross_school():
     lr, rf = rd("r1_lr_paired.csv"), rd("rf_paired.csv")
     rf = rf[rf["analysis"] == "own_best"]
@@ -171,18 +171,18 @@ def table_e_cross_school():
             if comp == "R1 - R0d":
                 x = one(xp, model_type=mt, comparison=comp, eval="A")
                 add(comp, mt, "school_group", x["delta"], x["std"], x["n_folds_better"], [x[k] for k in FOLDS], x["weighted_mean"])
-            elif mt == "LR":                                              # R0d − R0 的學校群分組只有 LR
+            elif mt == "LR":                                              # the school-group split of R0d - R0 exists only for LR
                 v = vs[vs["split"] == "學校群分組（本實驗）"].iloc[0]
                 w = one(sm, item="R0d − R0 ROC-AUC（未加權平均）")["weighted_mean"]
                 add(comp, mt, "school_group", v["diff_mean"], v["diff_std"], v["n_folds_better"],
                     [v[f"diff_fold{k}"] for k in range(5)], w)
-    df = pd.DataFrame(rows)                                            # 列已依 比較 × 模型 × 分組 的順序加入
+    df = pd.DataFrame(rows)                                            # rows were added in the order comparison x model x grouping
     return df.reset_index(drop=True)
 
 
-# ====================================================================== (f) RF 網格
+# ====================================================================== (f) RF grid
 def table_f_rf_grid():
-    """R0／R0d／R1 各一張（來源 02_analysis/rf_grid_auc.csv）。R1r 與 R0d_rel 的網格在 03_process，不納入。"""
+    """One table each for R0 / R0d / R1 (source 02_analysis/rf_grid_auc.csv). The grids of R1r and R0d_rel are in 03_process and not included."""
     df = rd("rf_grid_auc.csv")
     out = {}
     for fs in FEATS:
@@ -201,7 +201,7 @@ def table_f_rf_grid():
     return out
 
 
-# ====================================================================== (g) 各 fold 的絕對 AUC（資訊階梯圖）
+# ====================================================================== (g) absolute AUC of each fold (information ladder figure)
 def table_g_fold_auc():
     lrf, grid = pd.read_csv(R2 + "r1_lr_folds.csv"), rd("rf_grid_auc.csv")
     rows = []
@@ -219,7 +219,7 @@ def table_g_fold_auc():
     return pd.DataFrame(rows)
 
 
-# ====================================================================== (h) 錯誤分析：分段表現
+# ====================================================================== (h) error analysis: performance by segment
 def na(x, fn):
     return "n/a" if pd.isna(x) else fn(x)
 
@@ -239,7 +239,7 @@ def table_h_error_segments():
                        roc_auc_R0d=base["value"], roc_auc_R1=g("R1", "roc_auc")["value"],
                        pr_auc_R0d=g("R0d", "pr_auc")["value"], pr_auc_R1=g("R1", "pr_auc")["value"],
                        delta_roc_auc=dl["value"], delta_ci_low=dl["ci_low"], delta_ci_high=dl["ci_high"],
-                       note=base["note"] if isinstance(base["note"], str) else np.nan)      # 沒有註記就留空（csv 讀回來是缺失值）
+                       note=base["note"] if isinstance(base["note"], str) else np.nan)      # leave empty when there is no note (read back from csv as a missing value)
             for c in ["roc_auc_R0d", "roc_auc_R1", "pr_auc_R0d", "pr_auc_R1"]:
                 row[f"{c}_str"] = na(row[c], f4)
             row["delta_str"] = "n/a" if pd.isna(dl["value"]) or pd.isna(dl["ci_low"]) else sci(dl["value"], dl["ci_low"], dl["ci_high"])
@@ -248,7 +248,7 @@ def table_h_error_segments():
     return out
 
 
-# ====================================================================== (i) 錯誤分析：混淆矩陣與 slip／guess
+# ====================================================================== (i) error analysis: confusion matrix and slip / guess
 def table_i_error_confusion():
     c = rd("error_confusion.csv")
     rows = []
@@ -264,7 +264,7 @@ def table_i_error_confusion():
     return pd.DataFrame(rows)
 
 
-# ====================================================================== (j) 錯誤分析：校準
+# ====================================================================== (j) error analysis: calibration
 def table_j_calibration():
     cal, ece = rd("error_calibration.csv"), rd("error_calibration_ece.csv")
     out = {}
@@ -288,7 +288,7 @@ def table_j_calibration():
     return out
 
 
-# ====================================================================== (k) 錯誤分析：高信心錯誤
+# ====================================================================== (k) error analysis: high-confidence errors
 def table_k_high_confidence():
     g, f = rd("error_high_conf_groups.csv"), rd("error_high_conf_features.csv")
     rows = []
@@ -306,36 +306,36 @@ def table_k_high_confidence():
     return pd.DataFrame(rows)
 
 
-# ====================================================================== 建立所有表
+# ====================================================================== build all tables
 def build_all():
     a_A, a_C = table_a_main()
     b_A, b_C = table_b_paired()
     d = table_d_position()
     f = table_f_rf_grid()
     T = {
-        "a_main_A": (a_A, ["r1_lr_cv.csv", "rf_cv.csv"], "主結果表（A）：LR／RF × R0／R0d／R1 的 ROC-AUC、PR-AUC、F1、Accuracy", "4. 主結果表"),
-        "a_main_C": (a_C, ["r1_lr_cv.csv", "rf_cv.csv"], "主結果表（C）：t=6、t=11 的 ROC-AUC、PR-AUC 與 95% CI", "4. 主結果表"),
-        "b_paired_A": (b_A, ["r1_lr_paired.csv", "rf_paired.csv"], "配對差異（A）：R0d−R0、R1−R0d；平均、標準差、各 fold 差值、較好 fold 數", "1. 資訊階梯圖（增量）；4. 主結果表"),
-        "b_paired_C": (b_C, ["r1_lr_paired.csv", "rf_paired.csv"], "配對差異（C）：t=6、t=11 的 ΔAUC 與 95% CI", "1. 資訊階梯圖（增量）；4. 主結果表"),
-        "c_ablation": (table_c_ablation(), ["ablation_lr_cv.csv", "ablation_lr_paired.csv"], "LR ablation：每組一列（對一個參考組）；A 的 AUC、ΔAUC、較好 fold 數、各 fold 差值，以及 C t=6／t=11 的 ΔAUC 與 CI", "2. 行為特徵群邊際貢獻圖"),
-        "d_position_bins_LR": (d["LR"], ["r1_lr_cv.csv"], "位置分桶 B（LR）：桶為列，R0／R0d／R1 的 ROC-AUC、PR-AUC 為欄", "5. 位置分桶 B 表"),
-        "d_position_bins_RF": (d["RF"], ["rf_cv.csv"], "位置分桶 B（RF，各組最佳設定）", "5. 位置分桶 B 表"),
+        "a_main_A": (a_A, ["r1_lr_cv.csv", "rf_cv.csv"], "Main result table (A): ROC-AUC, PR-AUC, F1, Accuracy of LR / RF x R0 / R0d / R1", "4. Main result table"),
+        "a_main_C": (a_C, ["r1_lr_cv.csv", "rf_cv.csv"], "Main result table (C): ROC-AUC, PR-AUC and 95% CI at t=6, t=11", "4. Main result table"),
+        "b_paired_A": (b_A, ["r1_lr_paired.csv", "rf_paired.csv"], "Paired differences (A): R0d-R0, R1-R0d; mean, standard deviation, per-fold differences, number of folds better", "1. Information ladder figure (increments); 4. Main result table"),
+        "b_paired_C": (b_C, ["r1_lr_paired.csv", "rf_paired.csv"], "Paired differences (C): delta-AUC and 95% CI at t=6, t=11", "1. Information ladder figure (increments); 4. Main result table"),
+        "c_ablation": (table_c_ablation(), ["ablation_lr_cv.csv", "ablation_lr_paired.csv"], "LR ablation: one row per set (against one reference set); AUC and delta-AUC of A, number of folds better, per-fold differences, and delta-AUC and CI of C at t=6 / t=11", "2. Marginal contribution of the behavior-feature groups"),
+        "d_position_bins_LR": (d["LR"], ["r1_lr_cv.csv"], "Position buckets B (LR): buckets as rows, ROC-AUC and PR-AUC of R0 / R0d / R1 as columns", "5. Position-bucket B table"),
+        "d_position_bins_RF": (d["RF"], ["rf_cv.csv"], "Position buckets B (RF, best setting of each set)", "5. Position-bucket B table"),
         "e_cross_school": (table_e_cross_school(), ["r1_lr_paired.csv", "rf_paired.csv", "xschool_paired.csv", "xschool_r0_vs_student_split.csv", "xschool_r0_a_summary.csv"],
-                           "跨學校：學生分組與學校群分組並排的 R0d−R0、R1−R0d（LR、RF），各 fold 差值", "3. 跨學校圖"),
-        "g_fold_auc": (table_g_fold_auc(), ["r1_lr_folds.csv", "rf_grid_auc.csv"], "各 fold 的絕對 AUC：LR 與 RF（最佳設定）× R0／R0d／R1", "1. 資訊階梯圖（各 fold 值）"),
+                           "Cross-school: R0d-R0 and R1-R0d (LR, RF) under the student split and the school-group split side by side, per-fold differences", "3. Cross-school figure"),
+        "g_fold_auc": (table_g_fold_auc(), ["r1_lr_folds.csv", "rf_grid_auc.csv"], "Absolute AUC of each fold: LR and RF (best setting) x R0 / R0d / R1", "1. Information ladder figure (per-fold values)"),
     }
     for fs, df in f.items():
-        T[f"f_rf_grid_{fs}"] = (df, ["rf_grid_auc.csv"], f"RF 網格（{fs}）：max_depth（列）× min_samples_leaf（欄）的 A ROC-AUC，* = 最佳", "（補充；無對應候選）")
-    # 錯誤分析（來源：02_analysis/error_*.csv）
+        T[f"f_rf_grid_{fs}"] = (df, ["rf_grid_auc.csv"], f"RF grid ({fs}): A ROC-AUC with max_depth (rows) x min_samples_leaf (columns), * = best", "(supplement; no corresponding candidate)")
+    # Error analysis (source: 02_analysis/error_*.csv)
     h = table_h_error_segments()
     for mt in ["LR", "RF"]:
-        T[f"h_error_segments_{mt}"] = (h[mt], ["error_segments.csv"], f"錯誤分析・分段表現（{mt}）：位置／技能／item_diff 三等分／提示歷史，R0d 與 R1 的 AUC、R1−R0d 的 ΔAUC 與 95% CI", "8. 錯誤分析")
-    T["i_error_confusion"] = (table_i_error_confusion(), ["error_confusion.csv"], "錯誤分析・混淆矩陣與 slip／guess（5 個 fold 合併；答錯為正類）", "8. 錯誤分析")
+        T[f"h_error_segments_{mt}"] = (h[mt], ["error_segments.csv"], f"Error analysis - performance by segment ({mt}): position / skill / item_diff tertiles / hint history, AUC of R0d and R1, delta-AUC of R1-R0d and 95% CI", "8. Error analysis")
+    T["i_error_confusion"] = (table_i_error_confusion(), ["error_confusion.csv"], "Error analysis - confusion matrix and slip / guess (5 folds merged; wrong answer = positive class)", "8. Error analysis")
     j = table_j_calibration()
     for mt in ["LR", "RF"]:
-        T[f"j_calibration_{mt}"] = (j[mt], ["error_calibration.csv"], f"錯誤分析・校準（{mt}）：10 個等寬桶，R0d 與 R1 的列數、平均預測機率、實際答對率", "8. 錯誤分析")
-    T["j_calibration_ece"] = (j["ece"], ["error_calibration_ece.csv"], "錯誤分析・ECE（R0d、R1 × LR、RF）", "8. 錯誤分析")
-    T["k_high_confidence"] = (table_k_high_confidence(), ["error_high_conf_groups.csv", "error_high_conf_features.csv"], "錯誤分析・高信心錯誤兩群的列數、占比與特徵平均（vs 全部列）", "8. 錯誤分析")
+        T[f"j_calibration_{mt}"] = (j[mt], ["error_calibration.csv"], f"Error analysis - calibration ({mt}): 10 equal-width bins, rows, mean predicted probability and observed correct rate of R0d and R1", "8. Error analysis")
+    T["j_calibration_ece"] = (j["ece"], ["error_calibration_ece.csv"], "Error analysis - ECE (R0d, R1 x LR, RF)", "8. Error analysis")
+    T["k_high_confidence"] = (table_k_high_confidence(), ["error_high_conf_groups.csv", "error_high_conf_features.csv"], "Error analysis - number of rows, share and feature means of the two high-confidence error groups (vs all rows)", "8. Error analysis")
     return {k: dict(df=v[0], sources=v[1], desc=v[2], candidate=v[3]) for k, v in T.items()}
 
 
@@ -344,8 +344,8 @@ def main() -> None:
     tables = build_all()
     for name, t in tables.items():
         t["df"].to_csv(OUT + name + ".csv", index=False)
-        print(f"{name:24s} {len(t['df']):3d} 列 × {t['df'].shape[1]:2d} 欄   來源：{', '.join(t['sources'])}")
-    print(f"\n已存 {len(tables)} 張表到 {OUT}")
+        print(f"{name:24s} {len(t['df']):3d} rows x {t['df'].shape[1]:2d} columns   sources: {', '.join(t['sources'])}")
+    print(f"\nsaved {len(tables)} tables to {OUT}")
 
 
 if __name__ == "__main__":

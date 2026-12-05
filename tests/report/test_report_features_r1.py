@@ -1,4 +1,4 @@
-"""report_features_r1.py 的測試。可直接用 python3 tests/report/test_report_features_r1.py 跑（不需要 pytest）。"""
+"""Tests of report_features_r1.py. Run directly with python3 tests/report/test_report_features_r1.py (pytest is not needed)."""
 import os
 import sys
 
@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src"))
-import _setup_path  # noqa: F401,E402  # 把 src/ 底下所有子資料夾加進 import 路徑
+import _setup_path  # noqa: F401,E402  # add every subfolder of src/ to the import path
 from features import OUT_PATH  # noqa: E402
 from features_r1 import R1_FEATURES  # noqa: E402
 from report_features_r1 import OUT_CSV, assert_trainval_only, build_table, load_trainval  # noqa: E402
@@ -42,7 +42,7 @@ def test_load_only_trainval_and_rejects_test():
             fn(bad)
         except AssertionError:
             continue
-        raise RuntimeError(f"{fn.__name__} 沒有擋下 test 列")
+        raise RuntimeError(f"{fn.__name__} did not block the test rows")
 
 
 def test_csv_equals_fresh_build():
@@ -53,7 +53,7 @@ def test_csv_equals_fresh_build():
 
 
 def test_independent_numbers_from_features_r0():
-    """skill_311、has_history 的平均與 t=1 的列數，直接從 features_r0.csv（只取 trainval）獨立算一次。"""
+    """The means of skill_311 and has_history and the number of rows with t=1, computed independently once directly from features_r0.csv (trainval only)."""
     f = pd.read_csv(OUT_PATH, usecols=["role", "skill_311", "has_history", "t"])
     f = f[f["role"] == "trainval"]
     d = _csv().set_index("feature")
@@ -79,4 +79,4 @@ if __name__ == "__main__":
     for t in tests:
         t()
         print("ok", t.__name__)
-    print(f"{len(tests)} 個測試全過")
+    print(f"All {len(tests)} tests passed")

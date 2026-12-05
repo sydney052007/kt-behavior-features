@@ -1,8 +1,8 @@
-[final_test] trainval 1481 位、test 262 位學生；開始最終評估（只跑這一次）
-[final_test] 已寫出 results/02_analysis/test_final_a.csv（12 列）
-[final_test] 已寫出 results/02_analysis/test_final_paired.csv（4 列）
-[final_test] 已寫出 results/02_analysis/test_final_b_c.csv（108 列）
-[final_test] 已寫出 results/02_analysis/test_final_threshold.csv（6 列）
+[final_test] 1481 trainval and 262 test students; starting the final evaluation (this one time only)
+[final_test] wrote results/02_analysis/test_final_a.csv (12 rows)
+[final_test] wrote results/02_analysis/test_final_paired.csv (4 rows)
+[final_test] wrote results/02_analysis/test_final_b_c.csv (108 rows)
+[final_test] wrote results/02_analysis/test_final_threshold.csv (6 rows)
 model_type features eval    group  n_rows  n_students  metric    value   ci_low  ci_high  cv_mean   cv_std  test_minus_cv
         LR       R0  ALL all_rows    5532         262 roc_auc 0.675545 0.650177 0.699336 0.668993 0.022931       0.006551
         LR       R0  ALL all_rows    5532         262  pr_auc 0.539758 0.486924 0.591391 0.545649 0.041549      -0.005891
@@ -17,7 +17,7 @@ model_type features eval    group  n_rows  n_students  metric    value   ci_low 
         RF       R1  ALL all_rows    5532         262 roc_auc 0.758964 0.735480 0.780858 0.757557 0.015393       0.001406
         RF       R1  ALL all_rows    5532         262  pr_auc 0.643102 0.593587 0.689861 0.651833 0.030618      -0.008732
 model_type comparison registered    group  delta_auc    ci_low  ci_high  n_rows  skipped interpretation
-        LR   R1 - R0d   主要（事先登記） all_rows   0.002814 -0.002210 0.007479    5532        0           無法確認
-        LR   R0d - R0    次要（描述性） all_rows   0.075765  0.059577 0.094584    5532        0             改善
-        RF   R1 - R0d   主要（事先登記） all_rows   0.005180 -0.000766 0.011110    5532        0           無法確認
-        RF   R0d - R0    次要（描述性） all_rows   0.068914  0.050783 0.089088    5532        0             改善
+        LR   R1 - R0d   primary (pre-registered) all_rows   0.002814 -0.002210 0.007479    5532        0           cannot confirm
+        LR   R0d - R0    secondary (descriptive) all_rows   0.075765  0.059577 0.094584    5532        0             improved
+        RF   R1 - R0d   primary (pre-registered) all_rows   0.005180 -0.000766 0.011110    5532        0           cannot confirm
+        RF   R0d - R0    secondary (descriptive) all_rows   0.068914  0.050783 0.089088    5532        0             improved

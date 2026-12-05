@@ -1,16 +1,16 @@
-"""RandomForest：R0／R0d／R1 × 9 組超參數（W3-B）。特徵不變，只換模型。
+"""RandomForest: R0 / R0d / R1 x 9 hyperparameter settings (W3-B). The features stay the same; only the model changes.
 
     python3 src/experiments/rf/run_rf.py > results/03_process/rf_run.log 2>&1
-模型：RandomForestClassifier(n_estimators=300, max_features="sqrt", random_state=42, n_jobs=-1)，不縮放。
-網格（事先固定）：max_depth ∈ {8, 16, None} × min_samples_leaf ∈ {5, 20, 50}，共 9 組，每組特徵都跑全部。
-選擇準則只看 5-fold 的 A ROC-AUC 平均；之後不因結果調整任何設定。
+Model: RandomForestClassifier(n_estimators=300, max_features="sqrt", random_state=42, n_jobs=-1), no scaling.
+Grid (fixed in advance): max_depth in {8, 16, None} x min_samples_leaf in {5, 20, 50}, 9 settings, each run for every feature set.
+The selection criterion looks only at the 5-fold mean A ROC-AUC; no setting is adjusted afterwards because of results.
 
-輸出（只有彙總數字，results/ 的子資料夾；索引見 results/INDEX.md）：
-    rf_grid_auc.csv          3 組特徵 × 9 組超參數的 A ROC-AUC（含各 fold，標出最佳）
-    rf_cv.csv                各組最佳設定的 A／B／C（長格式）
-    rf_paired.csv            配對差異（各自最佳設定；以及『用 R0d 最佳設定套到全部』的穩健性檢查）
-    rf_vs_lr.csv             RF 與 LR 並排
-    rf_perm_importance.csv   R1 最佳設定的 permutation importance（診斷，不用來選擇）
+Outputs (aggregate numbers only, in subfolders of results/; see results/INDEX.md for the index):
+    rf_grid_auc.csv          A ROC-AUC of 3 feature sets x 9 settings (with each fold, best marked)
+    rf_cv.csv                A / B / C of the best setting of each set (long format)
+    rf_paired.csv            paired differences (own best settings; plus the robustness check "R0d's best setting applied to all")
+    rf_vs_lr.csv             RF and LR side by side
+    rf_perm_importance.csv   permutation importance of the best R1 setting (diagnostic, not used for selection)
 """
 import itertools
 import os
@@ -23,18 +23,18 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import roc_auc_score
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # src/
-import _setup_path  # noqa: F401,E402  # 把 src/ 底下所有子資料夾加進 import 路徑
+import _setup_path  # noqa: F401,E402  # add every subfolder of src/ to the import path
 from cv import run_cv  # noqa: E402
 from evaluate import evaluate, paired_delta_c, per_fold_auc  # noqa: E402
 from features import R0_FEATURES  # noqa: E402
 from features_r1 import R0D_FEATURES, R1_FEATURES, load_r1_frame  # noqa: E402
-from run_ablation_lr import caching_builder  # noqa: E402  (同一個 fold 的特徵只算一次)
+from run_ablation_lr import caching_builder  # noqa: E402  (the features of the same fold are computed only once)
 
 FEATURE_SETS = {"R0": R0_FEATURES, "R0d": R0D_FEATURES, "R1": R1_FEATURES}
 GRID = list(itertools.product([8, 16, None], [5, 20, 50]))       # (max_depth, min_samples_leaf)
 RF_SEED = 42
 PERM_REPEATS = 5
-# permutation importance 的特徵群（同一群的欄位一起打亂）
+# feature groups of the permutation importance (the columns of a group are shuffled together)
 PERM_GROUPS = {
     "item_diff": ["item_diff"],
     "last_correct": ["last_correct"],
@@ -48,7 +48,7 @@ FOLD_COLS = [f"fold{k}" for k in range(5)]
 
 
 def make_rf(max_depth, min_samples_leaf):
-    """回傳『沒有參數的建模函式』給 run_cv（每個 fold 都要新模型）。"""
+    """Return a "model function without parameters" for run_cv (every fold needs a fresh model)."""
     def make():
         return RandomForestClassifier(n_estimators=300, max_features="sqrt", max_depth=max_depth,
                                       min_samples_leaf=min_samples_leaf, random_state=RF_SEED, n_jobs=-1)
@@ -60,7 +60,7 @@ def cfg_name(cfg):
 
 
 def run_grid(tv, builder):
-    """3 組特徵 × 9 組超參數；回傳 {(特徵組, cfg): CVResult（不留模型，省記憶體）}。"""
+    """3 feature sets x 9 settings; returns {(feature set, cfg): CVResult (the model is not kept, to save memory)}."""
     results, t0 = {}, time.time()
     for name, feats in FEATURE_SETS.items():
         for cfg in GRID:
@@ -68,7 +68,7 @@ def run_grid(tv, builder):
             results[(name, cfg)] = res._replace(models=None)
             auc = per_fold_auc(res.oof)
             print(f"[grid] {name:4s} {cfg_name(cfg):22s} A ROC-AUC {auc.mean():.4f} ± {auc.std(ddof=1):.4f}"
-                  f"   (累計 {time.time() - t0:.0f}s)", flush=True)
+                  f"   (cumulative {time.time() - t0:.0f}s)", flush=True)
     return results
 
 
@@ -79,7 +79,7 @@ def grid_table(results):
         rows.append(dict(features=name, max_depth=str(cfg[0]), min_samples_leaf=cfg[1], roc_auc_mean=auc.mean(),
                          roc_auc_std=auc.std(ddof=1), **{f"fold{f}": auc[f] for f in auc.index}))
     t = pd.DataFrame(rows)
-    # 每組特徵的最佳設定 = A ROC-AUC 平均最高者
+    # Best setting of each feature set = the one with the highest mean A ROC-AUC
     t["is_best"] = t.groupby("features")["roc_auc_mean"].transform("max") == t["roc_auc_mean"]
     return t
 
@@ -88,12 +88,12 @@ def best_cfgs(results):
     out = {}
     for name in FEATURE_SETS:
         scores = {cfg: per_fold_auc(results[(name, cfg)].oof).mean() for cfg in GRID}
-        out[name] = max(GRID, key=lambda c: scores[c])        # 並列時取網格中較前面的
+        out[name] = max(GRID, key=lambda c: scores[c])        # on ties take the earlier one in the grid
     return out
 
 
 def paired_rows(analysis, new, ref, res_new, res_ref):
-    """A 的逐 fold 差 + C（t=6、t=11）配對 cluster bootstrap。"""
+    """Per-fold differences of A + paired cluster bootstrap of C (t=6, t=11)."""
     d = per_fold_auc(res_new.oof) - per_fold_auc(res_ref.oof)
     rows = [dict(analysis=analysis, comparison=f"{new} - {ref}", eval="A", group="all_rows", delta_auc=d.mean(),
                  std=d.std(ddof=1), n_folds_better=int((d > 0).sum()), **{f"fold{f}": d[f] for f in d.index})]
@@ -104,12 +104,12 @@ def paired_rows(analysis, new, ref, res_new, res_ref):
 
 
 def permutation_importance(tv, builder, cfg):
-    """R1 最佳設定：每個 fold 的驗證列，一群特徵一起打亂（列順序同步）後 AUC 的下降量。"""
-    res = run_cv(tv, R1_FEATURES, make_rf(*cfg), feature_builder=builder)    # 重跑一次取得各 fold 的模型
+    """Best R1 setting: for the validation rows of each fold, the drop in AUC after one group of features is shuffled together (row order kept in sync)."""
+    res = run_cv(tv, R1_FEATURES, make_rf(*cfg), feature_builder=builder)    # rerun once to get the model of each fold
     rows = {g: [] for g in PERM_GROUPS}
     for f in range(5):
         train, val = tv[tv["fold"] != f], tv[tv["fold"] == f]
-        _, val_x, _ = builder(train, val)                      # 快取：與 CV 時同一份驗證特徵
+        _, val_x, _ = builder(train, val)                      # cache: the same validation features as in the CV
         X, y = val_x[R1_FEATURES].reset_index(drop=True), val["correct"].to_numpy()
         model = res.models[f]
         col = list(model.classes_).index(1)
@@ -119,7 +119,7 @@ def permutation_importance(tv, builder, cfg):
             drops = []
             for _ in range(PERM_REPEATS):
                 Xp = X.copy()
-                Xp[cols] = X[cols].to_numpy()[rng.permutation(len(X))]       # 同一群欄位用同一個列排列
+                Xp[cols] = X[cols].to_numpy()[rng.permutation(len(X))]       # the columns of the same group use the same row permutation
                 drops.append(base - roc_auc_score(y, model.predict_proba(Xp)[:, col]))
             rows[g].append(float(np.mean(drops)))
     out = pd.DataFrame(rows).T
@@ -134,27 +134,27 @@ def main() -> None:
     t0 = time.time()
     df = load_r1_frame()
     n_test = int((df["role"] == "test").sum())
-    tv = df[df["role"] == "trainval"].reset_index(drop=True)          # 明確丟掉 test 列
+    tv = df[df["role"] == "trainval"].reset_index(drop=True)          # explicitly drop the test rows
     assert (tv["role"] == "trainval").all() and tv["fold"].between(0, 4).all()
     assert len(GRID) == 9 and len(set(GRID)) == 9
-    print(f"[rf] 丟掉 test 列 {n_test:,}；使用 trainval {len(tv):,} 列；網格 {len(GRID)} 組 × {len(FEATURE_SETS)} 組特徵", flush=True)
+    print(f"[rf] dropped {n_test:,} test rows; using {len(tv):,} trainval rows; grid {len(GRID)} settings x {len(FEATURE_SETS)} feature sets", flush=True)
 
     builder = caching_builder()
     results = run_grid(tv, builder)
 
-    # ---- 2. 完整網格 + 最佳設定
+    # ---- 2. Full grid + best settings
     grid = grid_table(results)
     grid.to_csv("results/02_analysis/rf_grid_auc.csv", index=False)
     best = best_cfgs(results)
-    print("\n=== 3 組特徵 × 9 組超參數：A ROC-AUC 平均（* = 該組最佳）===")
+    print("\n=== 3 feature sets x 9 hyperparameter settings: mean A ROC-AUC (* = best of the set) ===")
     pivot = grid.assign(cfg=lambda d: "depth=" + d.max_depth + ", leaf=" + d.min_samples_leaf.astype(str))
     for name in FEATURE_SETS:
         print(f"  {name}")
         for _, r in pivot[pivot.features == name].iterrows():
             print(f"    {r['cfg']:22s} {r.roc_auc_mean:.4f} ± {r.roc_auc_std:.4f}{'  *' if r.is_best else ''}")
-    print("  最佳設定：" + "；".join(f"{n}: {cfg_name(c)}" for n, c in best.items()), flush=True)
+    print("  best setting:" + "; ".join(f"{n}: {cfg_name(c)}" for n, c in best.items()), flush=True)
 
-    # ---- 3. 各組最佳設定的 A／B／C
+    # ---- 3. A / B / C of the best setting of each set
     tables = []
     for name, cfg in best.items():
         t = evaluate(results[(name, cfg)].oof, results[(name, cfg)].thresholds)
@@ -166,16 +166,16 @@ def main() -> None:
     table.to_csv("results/02_analysis/rf_cv.csv", index=False)
     pd.set_option("display.width", 220)
     a = table[table["eval"] == "A"]
-    print("\n=== A 全部列（各組最佳設定；5 個 fold 平均 ± 標準差）===")
+    print("\n=== A all rows (best setting of each set; mean +/- standard deviation over the 5 folds) ===")
     for m in ["roc_auc", "pr_auc", "f1", "accuracy", "acc_baseline_all_correct", "threshold"]:
         print(f"  {m:26s}" + "   ".join(
             f"{n}: {a[(a.model == n) & (a.metric == m)]['value'].iloc[0]:.4f} ± {a[(a.model == n) & (a.metric == m)]['std'].iloc[0]:.4f}"
             for n in FEATURE_SETS))
-    print("\n=== B 位置分桶（合併 OOF）===")
+    print("\n=== B position buckets (merged OOF) ===")
     b = table[table["eval"] == "B"].pivot_table(index=["group", "metric"], columns="model", values="value", sort=False)[list(FEATURE_SETS)]
     b["n_rows"] = table[(table["eval"] == "B") & (table.model == "R0")].set_index(["group", "metric"])["n_rows"]
     print(b.round(4).to_string())
-    print("\n=== C 固定切點（95% cluster bootstrap CI）===")
+    print("\n=== C fixed cut points (95% cluster bootstrap CI) ===")
     c = table[(table["eval"] == "C") & table["metric"].isin(["roc_auc", "pr_auc"])]
     for g in c["group"].unique():
         print(f"  {g}")
@@ -184,7 +184,7 @@ def main() -> None:
                 f"{n}: {r['value']:.4f} [{r['ci_low']:.4f}, {r['ci_high']:.4f}]"
                 for n in FEATURE_SETS for r in [c[(c.group == g) & (c.model == n) & (c.metric == m)].iloc[0]]))
 
-    # ---- 4. 配對差異（各自最佳設定）+ 5. 穩健性（R0d 的最佳設定套到全部）
+    # ---- 4. Paired differences (own best settings) + 5. robustness (R0d's best setting applied to all)
     paired = []
     for new, ref in [("R0d", "R0"), ("R1", "R0d")]:
         paired += paired_rows("own_best", new, ref, results[(new, best[new])], results[(ref, best[ref])])
@@ -193,15 +193,15 @@ def main() -> None:
         paired += paired_rows("R0d_best_cfg_for_all", new, ref, results[(new, cfg_d)], results[(ref, cfg_d)])
     paired = pd.DataFrame(paired)
     paired.to_csv("results/02_analysis/rf_paired.csv", index=False)
-    print("\n=== 配對 ΔAUC ===")
+    print("\n=== paired delta-AUC ===")
     for _, r in paired[paired["eval"] == "A"].iterrows():
-        print(f"  [{r['analysis']}] A {r['comparison']:9s} 各 fold [" + ", ".join(f"{r[f]:+.4f}" for f in FOLD_COLS) +
-              f"]  平均 {r['delta_auc']:+.4f}  標準差 {r['std']:.4f}  較好 {int(r['n_folds_better'])}/5")
+        print(f"  [{r['analysis']}] A {r['comparison']:9s} per fold [" + ", ".join(f"{r[f]:+.4f}" for f in FOLD_COLS) +
+              f"]  mean {r['delta_auc']:+.4f}  std {r['std']:.4f}  better {int(r['n_folds_better'])}/5")
     for _, r in paired[paired["eval"] == "C"].iterrows():
         print(f"  [{r['analysis']}] C {r['group']:5s} {r['comparison']:9s} {r['delta_auc']:+.4f}  [{r['ci_low']:+.4f}, {r['ci_high']:+.4f}]")
-    print(f"  （穩健性所用的設定 = R0d 的最佳設定：{cfg_name(cfg_d)}）", flush=True)
+    print(f"  (setting used for the robustness check = best setting of R0d: {cfg_name(cfg_d)})", flush=True)
 
-    # ---- 6. 與 LR 並排
+    # ---- 6. Side by side with LR
     lr = pd.read_csv(LR_CV)
     lr = lr[lr["eval"] == "A"].set_index(["model", "metric"])
     lrp = pd.read_csv(LR_PAIRED)
@@ -223,22 +223,22 @@ def main() -> None:
                      **{f"lr_{f}": lrp[f] for f in FOLD_COLS}, **{f"rf_{f}": rf_d2[f] for f in FOLD_COLS}))
     side = pd.DataFrame(side)
     side.to_csv("results/02_analysis/rf_vs_lr.csv", index=False)
-    print("\n=== RF 與 LR 並排（A）===")
+    print("\n=== RF and LR side by side (A) ===")
     for _, r in side.iterrows():
         print(f"  {r['item']:18s} LR {r.lr_mean:+.4f} ± {r.lr_std:.4f} | RF {r.rf_mean:+.4f} ± {r.rf_std:.4f}  ({r.rf_setting})")
 
-    # ---- 7. permutation importance（診斷）
+    # ---- 7. permutation importance (diagnostic)
     perm, res_best = permutation_importance(tv, builder, best["R1"])
-    # 重跑的 R1 最佳設定必須與網格中存的結果完全相同（可重現）
-    # （n_jobs=-1 的多執行緒加總有約 1e-16 的浮點誤差，所以比到 1e-12，不要求逐位元組相同）
+    # The rerun of the best R1 setting must be exactly equal to the result stored in the grid (reproducible)
+    # (multithreaded summation with n_jobs=-1 has a floating-point error of about 1e-16, so compare to 1e-12; bit-identical is not required)
     assert np.abs(res_best.oof["p_correct"].to_numpy() - results[("R1", best["R1"])].oof["p_correct"].to_numpy()).max() < 1e-12, \
-        "R1 最佳設定重跑結果與網格不同"
+        "the rerun of the best R1 setting differs from the grid"
     perm.to_csv("results/02_analysis/rf_perm_importance.csv", index=False)
-    print(f"\n=== R1 最佳設定（{cfg_name(best['R1'])}）的 permutation importance：AUC 下降量（5 個 fold 平均 ± 標準差；診斷用）===")
+    print(f"\n=== permutation importance of the best R1 setting ({cfg_name(best['R1'])}): AUC drop (mean +/- standard deviation over the 5 folds; diagnostic) ===")
     for _, r in perm.iterrows():
         print(f"  {r['group']:13s} {r['mean']:+.4f} ± {r['std']:.4f}")
 
-    print(f"\n[rf] 完成，共 {(time.time() - t0) / 60:.1f} 分鐘；已存 results/0*/rf_*.csv", flush=True)
+    print(f"\n[rf] done, {(time.time() - t0) / 60:.1f} minutes in total; saved results/0*/rf_*.csv", flush=True)
 
 
 if __name__ == "__main__":

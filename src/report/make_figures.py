@@ -1,19 +1,19 @@
-"""三張報告草稿圖（matplotlib）。只從現有 csv 讀數字，不重算、不重跑實驗。
+"""Report draft figures (matplotlib). Reads numbers from the existing csv files only; recomputes nothing and reruns no experiment.
 
     python3 src/report/make_figures.py
-輸出到 figures/（每張圖 PNG 300 dpi + SVG），圖背後的數據表在 figures/data/*.csv。
+Output goes to figures/ (each figure as PNG 300 dpi + SVG); the data tables behind the figures are in figures/data/*.csv.
 
-  fig2_ladder              資訊階梯：LR／RF × R0→R0d→R1 的 A ROC-AUC（各 fold 與平均）與每個 fold 的增量
-                           來源：05_report_tables/g_fold_auc.csv、a_main_A.csv、b_paired_A.csv
-  fig3_behavior_groups     行為特徵群的邊際貢獻（LR）：加進 R0d、從 R1 拿掉
-                           來源：02_analysis/ablation_lr_paired.csv
-  fig4_cross_school        學生分組 vs 學校群分組的 R0d−R0、R1−R0d（LR、RF）
-                           來源：05_report_tables/e_cross_school.csv
-  fig5_error_analysis      錯誤分析：(a) 分段 ΔAUC（R1 − R0d）的 forest plot；(b) R1 的校準曲線（LR、RF）
-                           來源：02_analysis/error_segments.csv、error_calibration.csv、error_calibration_ece.csv
+  fig2_ladder              information ladder: A ROC-AUC of LR / RF x R0 -> R0d -> R1 (each fold and the mean) and the increment of each fold
+                           source: 05_report_tables/g_fold_auc.csv, a_main_A.csv, b_paired_A.csv
+  fig3_behavior_groups     marginal contribution of the behavior-feature groups (LR): added to R0d, removed from R1
+                           source: 02_analysis/ablation_lr_paired.csv
+  fig4_cross_school        R0d-R0 and R1-R0d under the student split vs the school-group split (LR, RF)
+                           source: 05_report_tables/e_cross_school.csv
+  fig5_error_analysis      error analysis: (a) forest plot of the segment delta-AUC (R1 - R0d); (b) calibration curves of R1 (LR, RF)
+                           source: 02_analysis/error_segments.csv, error_calibration.csv, error_calibration_ece.csv
 
-視覺規則（三張圖一致）：顏色 = 特徵組（R0／R0d／R1，Okabe-Ito 色盲友善配色）；形狀 = 模型（LR 圓、RF 方）；
-fold 的點是各自的 fold 值，粗橫線／粗線是 csv 裡的平均（不是在這裡重算的）。
+Visual rules (the same for all figures): color = feature set (R0 / R0d / R1, Okabe-Ito color-blind-friendly palette); shape = model (LR circle, RF square);
+the points of a fold are the fold values themselves; the thick horizontal line / thick line is the mean in the csv (not recomputed here).
 """
 import os
 
@@ -29,7 +29,7 @@ from matplotlib.lines import Line2D  # noqa: E402
 R2, R5 = "results/02_analysis/", "results/05_report_tables/"
 FIG, DATA = "figures/", "figures/data/"
 FOLDS = [f"fold{k}" for k in range(5)]
-COLORS = {"R0": "#0072B2", "R0d": "#E69F00", "R1": "#009E73"}     # Okabe-Ito：藍、橘、綠
+COLORS = {"R0": "#0072B2", "R0d": "#E69F00", "R1": "#009E73"}     # Okabe-Ito: blue, orange, green
 MARKERS = {"LR": "o", "RF": "s"}
 GRAY = "#8c8c8c"
 plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True,
@@ -38,18 +38,18 @@ plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.rig
 
 
 def rd(path):
-    """float_precision='round_trip'：讀回的浮點數與檔案裡的字串完全對應。"""
+    """float_precision='round_trip': the floats read back correspond exactly to the strings in the file."""
     return pd.read_csv(path, float_precision="round_trip", dtype={"max_depth": str}, keep_default_na=False, na_values=[""])
 
 
-BOX = dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=1.0)       # 標注的白底（不透明），避免被線穿過
+BOX = dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=1.0)       # white (opaque) background of the labels, so lines do not run through them
 
 
 def fmt(x, signed=False, nd=3):
     return f"{x:+.{nd}f}" if signed else f"{x:.{nd}f}"
 
 
-# ====================================================================== 數據表（圖背後）
+# ====================================================================== data tables (behind the figures)
 def data_fig2():
     g, a, b = rd(R5 + "g_fold_auc.csv"), rd(R5 + "a_main_A.csv"), rd(R5 + "b_paired_A.csv")
     levels = []
@@ -67,7 +67,7 @@ def data_fig2():
 
 
 GROUPS = ["hint", "time", "att", "scaffold"]
-GAP3 = 1.4                       # 圖 3 各組的 x 間距（留空間給平均值標注）
+GAP3 = 1.4                       # x spacing of the groups in figure 3 (leaving room for the mean labels)
 
 
 def data_fig3():
@@ -85,7 +85,7 @@ def data_fig3():
 
 
 def data_fig3_refs():
-    """圖 3 的兩條水平參考線：R1 − R0d 的 A 平均（LR main，來自 b_paired_A）；(b) 取負號（拿掉全部行為特徵 = R0d vs R1）。"""
+    """The two horizontal reference lines of figure 3: the A mean of R1 - R0d (LR main, from b_paired_A); (b) takes the negative sign (removing all behavior features = R0d vs R1)."""
     b = rd(R5 + "b_paired_A.csv")
     v = b[(b["model_type"] == "LR") & (b["analysis"] == "main") & (b["comparison"] == "R1 - R0d")]["delta_mean"].iloc[0]
     return pd.DataFrame([
@@ -101,7 +101,7 @@ SEG5 = [("position", "Position", [("1", "1"), ("2-4", "2–4"), ("5-10", "5–10
 
 
 def data_fig5a():
-    """分段 ΔAUC（R1 − R0d）與 95% CI、列數：直接取自 error_segments.csv（沒有重算）。"""
+    """Segment delta-AUC (R1 - R0d) with 95% CI and number of rows: taken directly from error_segments.csv (not recomputed)."""
     seg = rd(R2 + "error_segments.csv")
     d = seg[(seg["model"] == "R1 - R0d") & (seg["metric"] == "delta_roc_auc")]
     rows, order = [], 0
@@ -111,7 +111,7 @@ def data_fig5a():
                 r = d[(d["model_type"] == mt) & (d["segment_type"] == stype) & (d["segment"] == name)]
                 assert len(r) == 1, (mt, stype, name)
                 r = r.iloc[0]
-                assert pd.notna(r["ci_low"]) and pd.notna(r["ci_high"]), f"{mt} {stype} {name} 缺 CI"
+                assert pd.notna(r["ci_low"]) and pd.notna(r["ci_high"]), f"{mt} {stype} {name} is missing the CI"
                 rows.append(dict(row_order=order, segment_type=stype, segment=name, model_type=mt, n_rows=int(r["n_rows"]),
                                  delta_roc_auc=r["value"], ci_low=r["ci_low"], ci_high=r["ci_high"]))
             order += 1
@@ -119,7 +119,7 @@ def data_fig5a():
 
 
 def data_fig5b():
-    """R1 的校準：10 個等寬桶的平均預測機率、實際答對率、列數，以及 ECE（取自 error_calibration*.csv）。"""
+    """Calibration of R1: mean predicted probability, observed correct rate and rows of the 10 equal-width bins, plus ECE (taken from error_calibration*.csv)."""
     cal, ece = rd(R2 + "error_calibration.csv"), rd(R2 + "error_calibration_ece.csv")
     rows = []
     for mt in ["LR", "RF"]:
@@ -143,7 +143,7 @@ def data_fig4():
     return pd.DataFrame(rows)
 
 
-# ====================================================================== 繪圖
+# ====================================================================== plotting
 def panel_label(ax, text):
     ax.text(-0.02, 1.08, text, transform=ax.transAxes, fontsize=12, fontweight="bold", va="bottom", ha="right", gid="outside")
 
@@ -154,14 +154,14 @@ def fig2(levels, inc):
     for j, mt in enumerate(["LR", "RF"]):
         ax = axes[0, j]
         d = levels[levels["model_type"] == mt]
-        for k in range(5):                                                   # 每個 fold 一條細灰線
+        for k in range(5):                                                   # one thin gray line per fold
             ax.plot(range(3), [d[(d["features"] == f) & (d["fold"] == k)]["roc_auc"].iloc[0] for f in feats],
                     color=GRAY, lw=0.9, alpha=0.8, zorder=1)
         means = [d[d["features"] == f]["mean_roc_auc"].iloc[0] for f in feats]
-        ax.plot(range(3), means, color="black", lw=2.8, zorder=2)             # 平均：粗線 + 標記
+        ax.plot(range(3), means, color="black", lw=2.8, zorder=2)             # mean: thick line + marker
         for x, f, m in zip(range(3), feats, means):
             ax.plot(x, m, marker=MARKERS[mt], ms=10, color=COLORS[f], mec="black", mew=1.2, zorder=3)
-            # R0 的標注放左上（粗線往右上走，放正上方會被線擋住）；其餘放正上方
+            # the label of R0 goes at the upper left (the thick line goes to the upper right, a label directly above would be blocked by the line); the others go directly above
             ax.annotate(fmt(m), (x, m), textcoords="offset points", xytext=(-9, 7) if f == "R0" else ((0, 22) if f == "R0d" else (0, 12)),
                         ha="right" if f == "R0" else "center", fontsize=9, fontweight="bold", bbox=BOX, zorder=4)
         ax.set_xticks(range(3), feats)
@@ -200,30 +200,30 @@ def fig2(levels, inc):
 
 
 def strip(ax, x, values, mean, color, marker, hollow=False, fold0_marker=None, width=0.27, jitter=0.12, nd=3, label_dy=0):
-    """一組的 fold 點 + 平均橫線。fold0_marker：把 fold 0 換成別的標記（用在學校群分組的最大組）。"""
+    """The fold points of one group + the mean horizontal line. fold0_marker: replace fold 0 with another marker (used for the largest group of the school-group split)."""
     xs = x + np.linspace(-jitter, jitter, len(values))
     for k, (xx, v) in enumerate(zip(xs, values)):
         mk = fold0_marker if (fold0_marker and k == 0) else marker
         ax.scatter(xx, v, marker=mk, s=52, facecolor="white" if hollow else color, edgecolor=color if hollow else "black",
                    linewidth=1.6 if hollow else 0.8, zorder=3)
     ax.hlines(mean, x - width, x + width, color="black", lw=2.4, zorder=2)
-    # 標註放在點群右側；接近零線時上下錯開（label_dy），避免壓到零線
+    # labels go to the right of the point cloud; near the zero line they are staggered up and down (label_dy) to avoid covering the zero line
     ax.annotate(fmt(mean, True, nd), (x + width, mean), textcoords="offset points", xytext=(6, label_dy), va="center", fontsize=8.5,
                 fontweight="bold", bbox=BOX, zorder=4, gid="mean-label")
 
 
 def fig3(d, refs):
     fig, axes = plt.subplots(1, 2, figsize=(9.8, 4.8), sharey=True)
-    lim = 1.4 * max(d["delta_auc"].abs().max(), refs["value"].abs().max())              # 兩個子圖共用 y 範圍（只是呈現）
-    xmax = (len(GROUPS) - 1) * GAP3 + 1.4                                              # 右側留空間給最後一組的標註
+    lim = 1.4 * max(d["delta_auc"].abs().max(), refs["value"].abs().max())              # the two subplots share the y range (presentation only)
+    xmax = (len(GROUPS) - 1) * GAP3 + 1.4                                              # leave room on the right for the label of the last group
     for ax, panel, ref, title in [(axes[0], "a_add_to_R0d", "R0d", "Add the group to R0d"), (axes[1], "b_remove_from_R1", "R1", "Remove the group from R1")]:
         for i, g in enumerate(GROUPS):
             s = d[(d["panel"] == panel) & (d["group"] == g)].sort_values("fold")
             mean = s["mean_delta_auc"].iloc[0]
-            dy = (10 if mean >= 0 else -10) if abs(mean) < 0.0008 else 0                 # 接近零線的標註上下錯開
+            dy = (10 if mean >= 0 else -10) if abs(mean) < 0.0008 else 0                 # labels near the zero line are staggered up and down
             strip(ax, i * GAP3, s["delta_auc"].to_numpy(), mean, COLORS[ref], MARKERS["LR"], nd=4, label_dy=dy)
         ax.axhline(0, color="black", lw=1, ls="--", zorder=1)
-        r = refs[refs["panel"] == panel].iloc[0]                                          # 全部行為特徵一起加入／拿掉
+        r = refs[refs["panel"] == panel].iloc[0]                                          # all behavior features added together / removed together
         ax.axhline(r["value"], color="#444444", lw=1.3, ls=(0, (6, 2, 1, 2)), zorder=1)
         up = r["value"] > 0
         ax.annotate(r["label"], (xmax - 0.05, r["value"]), textcoords="offset points", xytext=(0, 5 if up else -5), ha="right",
@@ -249,13 +249,13 @@ def fig3(d, refs):
 
 def fig4(d):
     fig, axes = plt.subplots(1, 2, figsize=(10.4, 5.0))
-    # 每個子圖四個位置：LR（學生分組、學校群分組）、RF（學生分組、學校群分組）；間距留給平均值標注
+    # each subplot has four positions: LR (student split, school-group split), RF (student split, school-group split); the spacing leaves room for the mean labels
     slots = {("LR", "student_split"): 0.0, ("LR", "school_group"): 1.95, ("RF", "student_split"): 4.4, ("RF", "school_group"): 6.35}
     specs = [(axes[0], "a_R0d_minus_R0", "R0d", "R0d − R0", "ΔAUC (R0d − R0)", 3), (axes[1], "b_R1_minus_R0d", "R1", "R1 − R0d", "ΔAUC (R1 − R0d)", 4)]
     for ax, panel, col, title, ylabel, nd in specs:
         for (mt, split), x in slots.items():
             s = d[(d["panel"] == panel) & (d["model_type"] == mt) & (d["split"] == split)].sort_values("fold")
-            if s.empty:                                                   # 這一組沒有跑（RF 的學校群 R0d−R0）
+            if s.empty:                                                   # this group was not run (the school-group R0d-R0 of RF)
                 ax.text(x, 0.5, "RF R0 not run\non school split", ha="center", va="center", fontsize=8.5, style="italic",
                         color="#555555", transform=ax.get_xaxis_transform())
                 continue
@@ -290,13 +290,13 @@ def fig4(d):
 
 
 def fig5(a, b):
-    """(a) 分段 ΔAUC 的 forest plot；(b) R1 的校準曲線。顏色 = 特徵組（R1 綠），形狀 = 模型（LR 圓、RF 方），與圖 2–4 一致。"""
+    """(a) forest plot of the segment delta-AUC; (b) calibration curves of R1. Color = feature set (R1 green), shape = model (LR circle, RF square), consistent with figures 2-4."""
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(12.6, 6.0), gridspec_kw={"width_ratios": [1.3, 1.0]})
-    # ---------------- (a) forest plot：標題列（組名）+ 分段列；同組之間留空隔
+    # ---------------- (a) forest plot: title rows (group names) + segment rows; a gap between groups
     ypos, ylabels, bold_rows, y = {}, [], [], 0.0
     for gi, (stype, gname, items) in enumerate(SEG5):
         if gi:
-            y += 0.7                                                              # 組與組之間的空隔
+            y += 0.7                                                              # gap between groups
         ylabels.append((y, gname))
         bold_rows.append(y)
         y += 1.0
@@ -305,7 +305,7 @@ def fig5(a, b):
             ypos[(stype, name)] = y
             ylabels.append((y, f"{shown}   (n = {n:,})"))
             y += 1.0
-    off = {"LR": -0.17, "RF": 0.17}                                               # LR、RF 垂直微錯開
+    off = {"LR": -0.17, "RF": 0.17}                                               # LR and RF are offset slightly vertically
     for _, r in a.iterrows():
         yy = ypos[(r["segment_type"], r["segment"])] + off[r["model_type"]]
         ax.plot([r["ci_low"], r["ci_high"]], [yy, yy], color=COLORS["R1"], lw=1.8, solid_capstyle="butt", zorder=2)
@@ -315,7 +315,7 @@ def fig5(a, b):
     for tl, tick, (p, _) in zip(ax.get_yticklabels(), ax.yaxis.get_major_ticks(), ylabels):
         if p in bold_rows:
             tl.set_fontweight("bold")
-            tick.tick1line.set_visible(False)                                     # 組名列不畫刻度短線
+            tick.tick1line.set_visible(False)                                     # the group-name rows get no tick marks
     ax.invert_yaxis()
     ax.set_ylim(y - 0.4, -0.7)
     lo, hi = a["ci_low"].min(), a["ci_high"].max()
@@ -327,9 +327,9 @@ def fig5(a, b):
     ax.legend([Line2D([], [], marker="o", color=COLORS["R1"], mec="black", ms=7, lw=1.8), Line2D([], [], marker="s", color=COLORS["R1"], mec="black", ms=7, lw=1.8)],
               ["LR (circle)", "RF (square)"], loc="lower right", frameon=False, fontsize=8.5)
     panel_label(ax, "(a)")
-    # ---------------- (b) 校準：點的面積 ∝ 該桶列數；x、y 皆 [0, 1]，1:1
+    # ---------------- (b) calibration: the area of a point is proportional to the number of rows in the bin; x and y both in [0, 1], 1:1
     bx.plot([0, 1], [0, 1], color="black", lw=1, ls="--", zorder=1)
-    # RF 先畫、標記半透明（alpha 0.6）；LR 畫在上層（zorder 較大），兩者都看得見
+    # RF is drawn first with semi-transparent markers (alpha 0.6); LR is drawn on top (larger zorder), so both are visible
     for mt, ls, alpha, z in [("RF", (0, (4, 2)), 0.6, 2), ("LR", "-", 1.0, 4)]:
         c = b[b["model_type"] == mt].sort_values("bin")
         bx.plot(c["mean_pred"], c["obs_correct_rate"], color=COLORS["R1"], lw=1.4, ls=ls, zorder=z)
@@ -366,7 +366,7 @@ def _bbox(t, r):
 
 
 def check_layout(fig):
-    """標註的版面檢查：不互相覆蓋、不超出圖框／座標軸、不壓到資料點與水平線（零線、參考線、平均線）。回傳問題清單。"""
+    """Layout check of the labels: no overlap, not outside the figure frame / axes, not on data points or horizontal lines (zero line, reference lines, mean lines). Returns a list of problems."""
     from matplotlib.collections import LineCollection, PathCollection
     fig.canvas.draw()
     r = fig.canvas.get_renderer()
@@ -379,13 +379,13 @@ def check_layout(fig):
     for ax, t, bb in items:
         name = t.get_text().replace("\n", " ")
         if bb.x0 < fb.x0 - 1 or bb.x1 > fb.x1 + 1 or bb.y0 < fb.y0 - 1 or bb.y1 > fb.y1 + 1:
-            probs.append(f"超出圖框：{name}")
+            probs.append(f"outside the figure frame: {name}")
         if t.get_gid() != "outside":
             ab = ax.get_window_extent(r)
             if bb.x0 < ab.x0 - 1 or bb.x1 > ab.x1 + 1 or bb.y0 < ab.y0 - 1 or bb.y1 > ab.y1 + 1:
-                probs.append(f"超出座標軸：{name}")
+                probs.append(f"outside the axes: {name}")
     boxes = [(t.get_text().replace("\n", " "), bb) for _, t, bb in items]
-    for ax in fig.axes:                                                       # 刻度文字也算（只算真的畫出來的：刻度位置在顯示範圍內）
+    for ax in fig.axes:                                                       # tick labels count as well (only those actually drawn: the tick position is inside the displayed range)
         for axis, lim in [(ax.xaxis, ax.get_xlim()), (ax.yaxis, ax.get_ylim())]:
             lo, hi = min(lim), max(lim)
             for loc, tl in zip(axis.get_majorticklocs(), axis.get_ticklabels()):
@@ -394,7 +394,7 @@ def check_layout(fig):
     for i in range(len(boxes)):
         for j in range(i + 1, len(boxes)):
             if boxes[i][1].overlaps(boxes[j][1]):
-                probs.append(f"標註互相覆蓋：{boxes[i][0]} ↔ {boxes[j][0]}")
+                probs.append(f"labels overlap each other: {boxes[i][0]} <-> {boxes[j][0]}")
     for ax, t, bb in items:
         name = t.get_text().replace("\n", " ")
         pts = []
@@ -406,7 +406,7 @@ def check_layout(fig):
                 pts += list(ax.transData.transform(np.column_stack([ln.get_xdata(), ln.get_ydata()])))
         for px, py in pts:
             if bb.x0 - 4 <= px <= bb.x1 + 4 and bb.y0 - 4 <= py <= bb.y1 + 4:
-                probs.append(f"標註壓到資料點：{name}")
+                probs.append(f"label covers a data point: {name}")
                 break
         segs = []
         for c in ax.collections:
@@ -418,7 +418,7 @@ def check_layout(fig):
                 segs.append(ln.get_transform().transform(np.column_stack([ln.get_xdata(), y])))
         for sg in segs:
             if sg[:, 1].min() >= bb.y0 and sg[:, 1].max() <= bb.y1 and sg[:, 0].min() < bb.x1 and sg[:, 0].max() > bb.x0:
-                probs.append(f"標註壓到水平線：{name}")
+                probs.append(f"label covers a horizontal line: {name}")
                 break
     return probs
 
@@ -442,14 +442,14 @@ def main() -> None:
     d5a.to_csv(DATA + "fig5_a_segment_delta_auc.csv", index=False)
     d5b.to_csv(DATA + "fig5_b_calibration.csv", index=False)
     zero = d5a[(d5a["ci_low"] <= 0) & (d5a["ci_high"] >= 0)]
-    print("[fig5] CI 含 0 的分段：" + "；".join(f"{r.model_type} {r.segment_type}/{r.segment}" for r in zero.itertuples()))
+    print("[fig5] segments whose CI contains 0:" + "; ".join(f"{r.model_type} {r.segment_type}/{r.segment}" for r in zero.itertuples()))
     for name, fig in [("fig2_ladder", fig2(levels, inc)), ("fig3_behavior_groups", fig3(d3, refs3)), ("fig4_cross_school", fig4(d4)),
                       ("fig5_error_analysis", fig5(d5a, d5b))]:
         probs = check_layout(fig)
-        print(f"[layout] {name}：" + ("沒有標註互相覆蓋、超出圖框或壓到點／線" if not probs else "; ".join(probs)))
+        print(f"[layout] {name}:" + ("no labels overlap, go outside the frame, or cover points / lines" if not probs else "; ".join(probs)))
         assert not probs, probs
         save(fig, name)
-    print("已存", sorted(os.listdir(FIG)), sorted(os.listdir(DATA)))
+    print("saved", sorted(os.listdir(FIG)), sorted(os.listdir(DATA)))
 
 
 if __name__ == "__main__":

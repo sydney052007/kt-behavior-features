@@ -1,11 +1,11 @@
-"""test 最終評估用的評估函式（協定見 CLAUDE.md「test 最終評估協定」）。
+"""Evaluation functions for the final test evaluation (protocol: "Protocol" section of README.md).
 
-    eval_all_rows      全部列的 ROC-AUC、PR-AUC，附以學生為單位的 cluster bootstrap 95% 信賴區間
-    paired_delta_all   全部列的配對 ΔAUC（new − old），附配對 cluster bootstrap 區間
-    interpret_delta    判讀規則：區間含 0 → 「無法確認」，不下結論
+    eval_all_rows      ROC-AUC and PR-AUC on all rows, with a student-level cluster bootstrap 95% interval
+    paired_delta_all   paired delta-AUC (new - old) on all rows, with a paired cluster bootstrap interval
+    interpret_delta    reading rule: an interval containing 0 -> "cannot confirm", no conclusion
 
-重抽程序與 evaluate.py 完全共用（cluster_resample_indices、固定種子），這裡不另寫一份。
-C（t = 6、11）的單一模型 AUC 與區間用 evaluate.eval_c；C 的配對差值不算（見協定的補登記）。
+The resampling procedure is shared with evaluate.py (cluster_resample_indices, fixed seed); it is not written twice here.
+For C (t = 6, 11) the single-model AUC and interval come from evaluate.eval_c; paired differences for C are not computed (see the protocol addendum).
 """
 import numpy as np
 
@@ -16,8 +16,8 @@ CANNOT_CONFIRM = "無法確認"
 
 
 def eval_all_rows(oof, n_boot=N_BOOT, seed=BOOT_SEED):
-    """全部列（不分位置）的 ROC-AUC 與 PR-AUC（答錯為正類）＋ 95% cluster bootstrap 區間。
-    oof 需要欄位 user_id、correct、p_correct。回傳 dict 列表（只有彙總數字）。"""
+    """ROC-AUC and PR-AUC on all rows (any position; wrong answer = positive class) + 95% cluster bootstrap interval.
+    oof needs the columns user_id, correct, p_correct. Returns a list of dicts (aggregate numbers only)."""
     y, score = to_wrong(oof["correct"], oof["p_correct"])
     roc, pr = _auc_pair(y, score)
     r_lo, r_hi, p_lo, p_hi, _ = _cluster_bootstrap_ci(y, score, oof["user_id"].to_numpy(), n_boot, seed)
@@ -28,18 +28,19 @@ def eval_all_rows(oof, n_boot=N_BOOT, seed=BOOT_SEED):
 
 
 def paired_delta_all(oof_old, oof_new, n_boot=N_BOOT, seed=BOOT_SEED):
-    """全部列的配對 ΔAUC = AUC(new) − AUC(old)，附 95% 配對 cluster bootstrap 區間。
+    """Paired delta-AUC on all rows = AUC(new) - AUC(old), with a 95% paired cluster bootstrap interval.
 
-    做法：把兩份 OOF 的 t 都設成同一個值、切點取那個值，paired_delta_c 的「t == 切點」就是全部列；
-    這樣重抽程序與 C 的配對區間完全相同（同一個函式）。回傳一列，group = "all_rows"。
+    Method: set t to the same value in both OOF tables and use that value as the cut point, so the "t == cut point" rows
+    of paired_delta_c are all rows; the resampling is then identical to the paired interval of C (same function).
+    Returns one row with group = "all_rows".
     """
     out = paired_delta_c(oof_old.assign(t=1), oof_new.assign(t=1), cut_points=(1,), n_boot=n_boot, seed=seed)
     return out.assign(group="all_rows")
 
 
 def interpret_delta(ci_low, ci_high) -> str:
-    """判讀 Δ（new − old）：區間含 0（含剛好等於 0）→「無法確認」；下界 > 0 →「改善」；上界 < 0 →「變差」。
-    區間缺失（NaN）也算無法確認。"""
+    """Reading a delta (new - old): interval contains 0 (including exactly 0) -> "cannot confirm"; lower bound > 0 -> "improved"; upper bound < 0 -> "worse".
+    A missing interval (NaN) also counts as cannot confirm."""
     if np.isnan(ci_low) or np.isnan(ci_high):
         return CANNOT_CONFIRM
     if ci_low > 0:

@@ -1,9 +1,9 @@
-"""步驟 0：跨學校分組（只在 trainval 上）。輸出分組表，並把 學校 → 組別 → fold 存到 data/split_groups.csv。
+"""Step 0: cross-school grouping (on trainval only). Outputs the grouping table and stores school -> group -> fold in data/split_groups.csv.
 
     python3 src/experiments/cross_school/make_xschool_groups.py
-停損（規則在 CLAUDE.md）：併完最大組超過 trainval 列數的 40%，或組數少於 5 → 印出原因並結束，不寫檔。
-data/split_groups.csv 已存在時不重新產生：只重新計算並確認與檔案內容完全相同。
-輸出（results/01_preprocessing/，只有彙總）：xschool_groups.csv、xschool_folds.csv
+Stop-loss (rules in the "Protocol" section of README.md): if after merging the largest group exceeds 40% of the trainval rows, or there are fewer than 5 groups -> print the reason and exit without writing a file.
+If data/split_groups.csv already exists it is not regenerated: it is only recomputed and confirmed to be exactly identical to the file content.
+Outputs (results/01_preprocessing/, aggregates only): xschool_groups.csv, xschool_folds.csv
 """
 import os
 import sys
@@ -11,7 +11,7 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # src/
-import _setup_path  # noqa: F401,E402  # 把 src/ 底下所有子資料夾加進 import 路徑
+import _setup_path  # noqa: F401,E402  # add every subfolder of src/ to the import path
 from xschool import (GROUPS_PATH, MAX_GROUP_SHARE, MIN_GROUPS, assign_group_folds, build_groups,  # noqa: E402
                      load_trainval_with_org)
 
@@ -24,10 +24,10 @@ def main() -> None:
     n_stu, n_rows = tv["user_id"].nunique(), len(tv)
     big = g.sort_values("rows", ascending=False).iloc[0]
     share = big["rows"] / n_rows
-    print(f"原本 {tv['school_id'].nunique()} 所學校 → 併完 {len(g)} 組（含多所學校的組 {int((g.schools > 1).sum())} 個）")
-    print(f"最大組：列 {big['rows']:,}（{100 * share:.1f}%）、學生 {big['students']}（{100 * big['students'] / n_stu:.1f}%）")
+    print(f"originally {tv['school_id'].nunique()} schools -> {len(g)} groups after merging ({int((g.schools > 1).sum())} groups contain several schools)")
+    print(f"largest group: rows {big['rows']:,} ({100 * share:.1f}%), students {big['students']} ({100 * big['students'] / n_stu:.1f}%)")
     if share > MAX_GROUP_SHARE or len(g) < MIN_GROUPS:
-        print(f"[停損] 最大組占比 {share:.1%}（上限 {MAX_GROUP_SHARE:.0%}）或組數 {len(g)}（下限 {MIN_GROUPS}）→ 停下來回報，不繼續")
+        print(f"[stop-loss] share of the largest group {share:.1%} (limit {MAX_GROUP_SHARE:.0%}) or number of groups {len(g)} (lower limit {MIN_GROUPS}) -> stop and report, do not continue")
         sys.exit(1)
 
     gfold = assign_group_folds(tv, s2g)
@@ -35,13 +35,13 @@ def main() -> None:
     table["fold"] = table["group_id"].map(gfold).astype(int)
     if os.path.exists(GROUPS_PATH):
         old = pd.read_csv(GROUPS_PATH)
-        assert old.equals(table), f"{GROUPS_PATH} 已存在，且與重新計算的結果不同（不覆蓋）"
-        print(f"[ok] {GROUPS_PATH} 已存在，內容與重新計算的完全相同，沒有覆蓋")
+        assert old.equals(table), f"{GROUPS_PATH} already exists and differs from the recomputed result (not overwritten)"
+        print(f"[ok] {GROUPS_PATH} already exists; its content is exactly identical to the recomputed one; not overwritten")
     else:
         table.to_csv(GROUPS_PATH, index=False)
-        print(f"[ok] 已寫出 {GROUPS_PATH}（{len(table)} 所學校 → {len(g)} 組 → 5 個 fold）")
+        print(f"[ok] wrote {GROUPS_PATH} ({len(table)} schools -> {len(g)} groups -> 5 folds)")
 
-    # ---- 彙總輸出
+    # ---- summary outputs
     def q(s):
         return dict(min=s.min(), p25=s.quantile(.25), median=s.median(), p75=s.quantile(.75), max=s.max())
     rows = [dict(item="學校數（原本）", value=tv["school_id"].nunique()), dict(item="組數（併完）", value=len(g)),
@@ -59,11 +59,11 @@ def main() -> None:
     folds.to_csv("results/01_preprocessing/xschool_folds.csv", index=False)
 
     pd.set_option("display.width", 200)
-    print("\n各組的學生數與列數分布（35 組）")
-    print(pd.DataFrame({"學生數": q(g["students"]), "列數": q(g["rows"])}).round(1).T.to_string())
-    print("\n各 fold（跨學校）")
+    print("\ndistribution of students and rows per group (35 groups)")
+    print(pd.DataFrame({"students": q(g["students"]), "rows": q(g["rows"])}).round(1).T.to_string())
+    print("\neach fold (cross-school)")
     print(folds.round(3).to_string(index=False))
-    print(f"最大 fold / 最小 fold 列數比 = {folds['rows'].max() / folds['rows'].min():.2f}")
+    print(f"ratio of rows of the largest fold / the smallest fold = {folds['rows'].max() / folds['rows'].min():.2f}")
 
 
 if __name__ == "__main__":

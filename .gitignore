@@ -1,6 +1,6 @@
-# 資料使用條款：不轉交原始資料，任何資料檔都不進 git
+# Data terms: the raw data may not be redistributed, so no data file goes into git
 data/
-# 圖背後的彙總數據表（只有彙總數字）要追蹤
+# The aggregate tables behind the figures (aggregate numbers only) are tracked
 !figures/data/
 *.xlsx
 *.npz

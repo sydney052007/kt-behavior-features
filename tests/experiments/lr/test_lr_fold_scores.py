@@ -1,4 +1,4 @@
-"""LR 各 fold 絕對分數（r1_lr_folds.csv）的測試。可直接用 python3 tests/experiments/lr/test_lr_fold_scores.py 跑。"""
+"""Tests of the absolute per-fold scores of LR (r1_lr_folds.csv). Run directly with python3 tests/experiments/lr/test_lr_fold_scores.py."""
 import pandas as pd
 
 F = "results/02_analysis/r1_lr_folds.csv"
@@ -18,7 +18,7 @@ def test_means_and_stds_match_r1_lr_cv():
 
 
 def test_fold_differences_match_paired_csv():
-    """各 fold 的絕對 AUC 相減，必須等於 r1_lr_paired.csv 裡既有的逐 fold 差值。"""
+    """The difference of the absolute AUCs of the folds must equal the existing per-fold differences in r1_lr_paired.csv."""
     d = pd.read_csv(F).pivot(index="fold", columns="model", values="roc_auc")
     p = pd.read_csv(PAIRED)
     p = p[(p["eval"] == "A")].set_index("comparison")
@@ -26,11 +26,11 @@ def test_fold_differences_match_paired_csv():
         for k in range(5):
             assert abs((d.at[k, new] - d.at[k, old]) - p.at[comp, f"fold{k}"]) < 1e-9, (comp, k)
     n = pd.read_csv(F).groupby("fold")["n_rows"].nunique()
-    assert (n == 1).all()                                   # 三組模型的每個 fold 列數相同
+    assert (n == 1).all()                                   # the three models have the same number of rows in every fold
 
 
 if __name__ == "__main__":
     for t in [test_means_and_stds_match_r1_lr_cv, test_fold_differences_match_paired_csv]:
         t()
         print(f"PASS {t.__name__}")
-    print("\n全部 2 個測試通過")
+    print("\nAll 2 tests passed")

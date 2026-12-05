@@ -1,28 +1,28 @@
-"""因果特徵管線（R0）。
+"""Causal feature pipeline (R0).
 
-序列 = (user_id, skill_id)；位置 t = 依 order_id 排序後的名次（從 1 開始），
-不用資料自帶的 opportunity_original（CLAUDE.md：8 位學生的重複紀錄會讓它膨脹）。
+Sequence = (user_id, skill_id); position t = rank after sorting by order_id (starting at 1);
+the dataset's own opportunity_original is not used (the repeated records of 8 students inflate it).
 
-R0 模型特徵（設計討論後決定，11/3 之後的更新）：
-    log1p_c     log1p(前面答對次數)
-    log1p_w     log1p(前面答錯次數)
-    skill_311   技能 311 = 1，技能 47 = 0（一個共用模型，不分技能交互）
+R0 model features:
+    log1p_c     log1p(number of earlier correct answers)
+    log1p_w     log1p(number of earlier wrong answers)
+    skill_311   skill 311 = 1, skill 47 = 0 (one shared model, no skill interaction)
     has_history t > 1
 
-t 本身保留成欄位（給位置分桶評估用），但**不是**模型特徵：
-t 與 c + w 的資訊重複（t = c + w + 1），所以 t 只當欄位、不進模型；模型用的是 log1p_c、log1p_w。
-c、w 兩個原始次數欄位也保留（非 log 版本），
-方便除錯與之後的 ablation。
+t itself is kept as a column (for the position-bucket evaluation) but is **not** a model feature:
+t duplicates the information of c + w (t = c + w + 1), so t is only a column and does not enter the model; the model uses log1p_c and log1p_w.
+The raw count columns c and w (non-log versions) are also kept,
+for debugging and later ablations.
 
-所有特徵只能用同一學生、同一技能、第 1…t-1 列（都是主題目，make_subset.py
-已經丟掉多技能列與鷹架列）——這份管線本身不再丟任何列，印出來確認「丟 0 列」。
+Every feature may only use rows 1...t-1 of the same student and the same skill (all main questions; make_subset.py
+has already dropped the multi-skill rows and scaffolding rows) - this pipeline itself drops no rows, and prints a check "dropped 0 rows".
 """
 import numpy as np
 import pandas as pd
 
-SEQ = ["user_id", "skill_id"]  # 序列的分組鍵
+SEQ = ["user_id", "skill_id"]  # grouping key of a sequence
 
-# R0 真正會餵進模型的欄位；位置 t、原始次數 c/w 只是輔助欄位，不放進去。
+# The columns that really go into the model for R0; position t and the raw counts c/w are only helper columns and are not included.
 R0_FEATURES = ["log1p_c", "log1p_w", "skill_311", "has_history"]
 
 MAIN_PATH = "data/interim/main_s47_311.csv"
@@ -31,52 +31,52 @@ OUT_PATH = "data/interim/features_r0.csv"
 
 
 def load_main(path: str = MAIN_PATH) -> pd.DataFrame:
-    """讀 main_s47_311.csv，只取特徵管線需要的欄位，skill_id 轉成字串。"""
+    """Read main_s47_311.csv, keep only the columns the feature pipeline needs, and turn skill_id into a string."""
     df = pd.read_csv(path, usecols=["order_id", "user_id", "skill_id", "original", "correct"],
                       low_memory=False)
     df["skill_id"] = df["skill_id"].astype(str)
 
-    # 管線輸入的前提：單一技能 47/311、全是主題目（original==1）。
-    # make_subset.py 已經丟掉多技能列與鷹架列，這裡只是確認、不重丟。
+    # Preconditions of the pipeline input: a single skill 47/311, all main questions (original==1).
+    # make_subset.py has already dropped the multi-skill and scaffolding rows; this only checks and does not drop again.
     n_before = len(df)
     bad = (~df["skill_id"].isin({"47", "311"})) | (df["original"] != 1)
-    assert not bad.any(), f"輸入不符合 main_s47_311.csv 的前提，有 {bad.sum()} 列不是單一技能 47/311 的主題目"
-    print(f"[features] 輸入 {n_before:,} 列，全部是單一技能 47/311 的主題目 → 本步驟丟掉 0 列")
+    assert not bad.any(), f"Input violates the preconditions of main_s47_311.csv: {bad.sum()} rows are not main questions of a single skill 47/311"
+    print(f"[features] input {n_before:,} rows, all main questions of a single skill 47/311 -> this step drops 0 rows")
 
-    assert df["order_id"].is_unique, "order_id 應該唯一（EDA 已確認），否則排序名次會有並列"
+    assert df["order_id"].is_unique, "order_id should be unique (confirmed by EDA), otherwise the rank has ties"
     return df.drop(columns="original")
 
 
 def add_position(df: pd.DataFrame) -> pd.DataFrame:
-    """依 order_id 排序，算出每條序列內的名次 t（從 1 開始）。"""
+    """Sort by order_id and compute the rank t within each sequence (starting at 1)."""
     df = df.sort_values(SEQ + ["order_id"]).reset_index(drop=True)
     df["t"] = df.groupby(SEQ).cumcount() + 1
     return df
 
 
 def add_r0_features(df: pd.DataFrame) -> pd.DataFrame:
-    """算 R0 特徵。輸入須已經過 add_position（有 order_id 排序好的 t）。
+    """Compute the R0 features. The input must already have gone through add_position (t with order_id sorted).
 
-    c、w 分別用「正確」「錯誤」各自的序列內累計和算出來，
-    再各自扣掉當前這一列本身 —— 兩者是獨立算出來的，不是互相推導，
-    所以之後 c + w == t - 1 是一個真的可以檢查出錯誤的恆等式，不是套套邏輯。
+    c and w are computed from the within-sequence cumulative sums of "correct" and "wrong" separately,
+    then each subtracts the current row itself - the two are computed independently, not derived from each other,
+    so the later identity c + w == t - 1 is a real check that can catch errors, not a tautology.
     """
-    # cumsum 是依「目前 df 的列順序」累計的，不是依 order_id 的值；
-    # 如果輸入沒先排好序，算出來的 c/w 會是錯的歷史（甚至跨到別條序列）。
-    # 所以這裡先確認輸入已經依 (user_id, skill_id, order_id) 排好。
+    # cumsum accumulates in "the current row order of df", not by the value of order_id;
+    # if the input was not sorted first, the computed c/w would be a wrong history (even crossing into another sequence).
+    # So first confirm here that the input is sorted by (user_id, skill_id, order_id).
     key_cols = SEQ + ["order_id"]
     sorted_keys = df[key_cols].sort_values(key_cols).reset_index(drop=True)
     actual_keys = df[key_cols].reset_index(drop=True)
     assert sorted_keys.equals(actual_keys), (
-        "add_r0_features 的輸入必須先依 (user_id, skill_id, order_id) 排序"
-        "（例如先呼叫 add_position），否則 cumsum 會算錯"
+        "The input of add_r0_features must first be sorted by (user_id, skill_id, order_id)"
+        " (for example call add_position first), otherwise cumsum will be wrong"
     )
 
     df = df.copy()
     df["wrong"] = 1 - df["correct"]
 
-    # 累計「含當前列」，再扣掉當前列自己 → 只剩第 1...t-1 列的歷史。
-    # 這一步是整個因果性的關鍵：絕對不能漏減 df["correct"] / df["wrong"]。
+    # Accumulate "including the current row", then subtract the current row itself -> only the history of rows 1...t-1 remains.
+    # This step is the key to causality: never forget to subtract df["correct"] / df["wrong"].
     cum_correct_incl = df.groupby(SEQ)["correct"].cumsum()
     cum_wrong_incl = df.groupby(SEQ)["wrong"].cumsum()
     df["c"] = cum_correct_incl - df["correct"]
@@ -91,26 +91,26 @@ def add_r0_features(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def attach_split(df: pd.DataFrame, path: str = SPLIT_PATH) -> pd.DataFrame:
-    """併入 split_users.csv 的 role/fold。絕對不重跑 make_split.py。"""
+    """Merge in role/fold of split_users.csv. Never rerun make_split.py."""
     split = pd.read_csv(path)
     out = df.merge(split, on="user_id", how="left")
-    assert out["role"].notna().all(), "有學生在 split_users.csv 查不到，不該發生"
+    assert out["role"].notna().all(), "A student is missing from split_users.csv; this should not happen"
     assert len(out) == len(df)
     return out
 
 
 def summarize(df: pd.DataFrame) -> None:
-    """只印彙總統計（列數、分位數、has_history==0 的列數），不印任何學生層級的列。"""
-    print(f"\n[彙總] 總列數 {len(df):,} | 序列數 {df.groupby(SEQ).ngroups:,}")
-    print("  各 role 列數：", df["role"].value_counts().to_dict())
+    """Print aggregate statistics only (row counts, quantiles, number of rows with has_history==0); no student-level rows."""
+    print(f"\n[summary] total rows {len(df):,} | sequences {df.groupby(SEQ).ngroups:,}")
+    print("  rows per role:", df["role"].value_counts().to_dict())
 
     cols = ["t", "c", "w", "log1p_c", "log1p_w", "skill_311", "has_history"]
     q = df[cols].quantile([0, .25, .5, .75, .9, .99, 1.0])
-    print("\n  各特徵分位數：")
+    print("\n  quantiles of each feature:")
     print(q.to_string())
 
     n_no_hist = int((df["has_history"] == 0).sum())
-    print(f"\n  has_history == 0 的列數：{n_no_hist:,}（預期 2,186，即序列數）")
+    print(f"\n  rows with has_history == 0: {n_no_hist:,} (expected 2,186, the number of sequences)")
 
 
 def main() -> None:
@@ -123,7 +123,7 @@ def main() -> None:
                 "c", "w", "log1p_c", "log1p_w", "skill_311", "has_history"]
     df = df[out_cols].sort_values(SEQ + ["order_id"]).reset_index(drop=True)
     df.to_csv(OUT_PATH, index=False)
-    print(f"[features] 已寫出 {OUT_PATH}（{len(df):,} 列）")
+    print(f"[features] wrote {OUT_PATH} ({len(df):,} rows)")
 
     summarize(df)
 

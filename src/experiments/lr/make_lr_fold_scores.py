@@ -1,10 +1,10 @@
-"""補 LR（R0／R0d／R1）在 A 的各 fold 絕對 ROC-AUC 與 PR-AUC（學生分組的同一個 split）。
+"""Add the absolute per-fold ROC-AUC and PR-AUC of LR (R0 / R0d / R1) for A (same split of the student grouping).
 
     python3 src/experiments/lr/make_lr_fold_scores.py
-流程與 run_r1_lr.py 完全相同（StandardScaler + LogisticRegression(C=np.inf)、每個 fold 呼叫 make_fold_features、
-同一個 split_users.csv），只是把每個 fold 的分數存下來；不存 OOF 預測，也不覆蓋 data/interim 內的任何檔案。
-輸出 results/02_analysis/r1_lr_folds.csv（長格式：model, fold, n_rows, roc_auc, pr_auc），
-並印出 5 個 fold 的平均、標準差與 results/02_analysis/r1_lr_cv.csv 的比對（差 < 1e-9 才算通過）。
+The procedure is identical to run_r1_lr.py (StandardScaler + LogisticRegression(C=np.inf), make_fold_features called in every fold,
+the same split_users.csv); it only saves the score of each fold; it does not save OOF predictions and does not overwrite any file in data/interim.
+Output results/02_analysis/r1_lr_folds.csv (long format: model, fold, n_rows, roc_auc, pr_auc),
+and prints the mean and standard deviation over the 5 folds compared with results/02_analysis/r1_lr_cv.csv (passes only if the difference is < 1e-9).
 """
 import os
 import sys
@@ -12,7 +12,7 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # src/
-import _setup_path  # noqa: F401,E402  # 把 src/ 底下所有子資料夾加進 import 路徑
+import _setup_path  # noqa: F401,E402  # add every subfolder of src/ to the import path
 from cv import run_cv  # noqa: E402
 from evaluate import per_fold_metric  # noqa: E402
 from features_r1 import load_r1_frame, make_fold_features  # noqa: E402
@@ -24,7 +24,7 @@ REF_PATH = "results/02_analysis/r1_lr_cv.csv"
 
 def main() -> None:
     df = load_r1_frame()
-    tv = df[df["role"] == "trainval"].reset_index(drop=True)        # 只用 trainval；test 完全不碰
+    tv = df[df["role"] == "trainval"].reset_index(drop=True)        # trainval only; test is never touched
     assert (tv["role"] == "trainval").all() and tv["fold"].between(0, 4).all()
     rows = []
     for name, feats in FEATURE_SETS.items():
@@ -37,9 +37,9 @@ def main() -> None:
 
     ref = pd.read_csv(REF_PATH)
     ref = ref[ref["eval"] == "A"].set_index(["model", "metric"])
-    print("=== 各 fold 的絕對分數 ===")
+    print("=== absolute score of each fold ===")
     print(out.pivot(index="fold", columns="model", values=["roc_auc", "pr_auc"]).round(4).to_string())
-    print("\n=== 與 r1_lr_cv.csv 的比對（5 個 fold 的平均與標準差）===")
+    print("\n=== comparison with r1_lr_cv.csv (mean and standard deviation over the 5 folds) ===")
     worst = 0.0
     for name in FEATURE_SETS:
         for m in ["roc_auc", "pr_auc"]:
@@ -47,10 +47,10 @@ def main() -> None:
             d_mean = abs(g.mean() - ref.at[(name, m), "value"])
             d_std = abs(g.std(ddof=1) - ref.at[(name, m), "std"])
             worst = max(worst, d_mean, d_std)
-            print(f"  {name:4s} {m:8s} 平均 {g.mean():.10f} vs csv {ref.at[(name, m), 'value']:.10f} (差 {d_mean:.1e})"
-                  f"   標準差 {g.std(ddof=1):.10f} vs {ref.at[(name, m), 'std']:.10f} (差 {d_std:.1e})")
-    assert worst < 1e-9, f"與 r1_lr_cv.csv 不一致（最大差 {worst:.2e}）"
-    print(f"\n比對通過：最大差 {worst:.1e} < 1e-9；已存 {OUT_PATH}")
+            print(f"  {name:4s} {m:8s} mean {g.mean():.10f} vs csv {ref.at[(name, m), 'value']:.10f} (diff {d_mean:.1e})"
+                  f"   std {g.std(ddof=1):.10f} vs {ref.at[(name, m), 'std']:.10f} (diff {d_std:.1e})")
+    assert worst < 1e-9, f"does not match r1_lr_cv.csv (max difference {worst:.2e})"
+    print(f"\ncomparison passed: max difference {worst:.1e} < 1e-9; saved {OUT_PATH}")
 
 
 if __name__ == "__main__":
