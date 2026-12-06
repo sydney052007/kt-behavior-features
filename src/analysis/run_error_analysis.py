@@ -1,4 +1,4 @@
-"""Error analysis (rules: "Protocol" section of README.md, registered before running, not changed because of results).
+"""Error analysis (rules registered before running, not changed because of results).
 
     python3 src/analysis/run_error_analysis.py > results/03_process/error_analysis_run.log 2>&1
 Uses only the 5-fold validation predictions (OOF); the 262 test students are never touched. The OOF predictions are kept in memory only and not saved;

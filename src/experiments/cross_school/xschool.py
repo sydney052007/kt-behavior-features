@@ -1,4 +1,4 @@
-"""Grouping and features of the cross-school 5-fold (rules: "Protocol" section of README.md).
+"""Grouping and features of the cross-school 5-fold.
 
     Grouping: on trainval, schools that share the same student_class_id or teacher_id are merged into one group (union-find),
               then GroupKFold(n_splits=5) (no shuffle, deterministic) splits the folds by group.

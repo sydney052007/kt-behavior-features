@@ -1,4 +1,4 @@
-"""Evaluation functions for the final test evaluation (protocol: "Protocol" section of README.md).
+"""Evaluation functions for the final test evaluation.
 
     eval_all_rows      ROC-AUC and PR-AUC on all rows, with a student-level cluster bootstrap 95% interval
     paired_delta_all   paired delta-AUC (new - old) on all rows, with a paired cluster bootstrap interval

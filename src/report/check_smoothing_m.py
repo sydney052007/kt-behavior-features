@@ -1,6 +1,6 @@
 """Basis for the estimate of the smoothing parameter m of item_diff (where skill 47 -> 5 and skill 311 -> 20 come from).
 
-item_diff = (number correct + m * p_bar) / (number of answers + m); m is the "number of prior pseudo-answers" and is fixed, not tuned (a decided design parameter, see the "Protocol" section of README.md).
+item_diff = (number correct + m * p_bar) / (number of answers + m); m is the "number of prior pseudo-answers" and is fixed, not tuned (a decided design parameter).
 This script re-estimates m of each skill from the item correct rates of trainval, used only as a check, not to change m:
 
   * method of moments: the variance of the item correct rates = binomial sampling variance + the variance of the true item difficulty (tau2);

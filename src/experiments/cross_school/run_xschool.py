@@ -1,4 +1,4 @@
-"""Cross-school 5-fold: R0d vs R1, LR and RF (rules in the "Protocol" section of README.md, registered before running, not changed because of results).
+"""Cross-school 5-fold: R0d vs R1, LR and RF (rules registered before running, not changed because of results).
 
     python3 src/experiments/cross_school/make_xschool_groups.py      # step 0: grouping (only needed once)
     python3 src/experiments/cross_school/run_xschool.py > results/03_process/xschool_run.log 2>&1

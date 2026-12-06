@@ -1,4 +1,4 @@
-"""Final test evaluation (protocol: "Protocol" section of README.md, registered before running; may be run only once).
+"""Final test evaluation (registered before running; may be run only once).
 
     python3 src/experiments/final_test/run_final_test.py                  # default: only a self-check on synthetic data, does not read data/
     python3 src/experiments/final_test/run_final_test.py --run-real-test > results/03_process/test_final_run.log 2>&1

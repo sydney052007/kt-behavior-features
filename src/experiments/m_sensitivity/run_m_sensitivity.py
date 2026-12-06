@@ -1,4 +1,4 @@
-"""Sensitivity experiment for the smoothing parameter m of item_diff (report only; the adopted m is not changed; rules in the "Protocol" section of README.md, registered before running).
+"""Sensitivity experiment for the smoothing parameter m of item_diff (report only; the adopted m is not changed; rules registered before running).
 
     python3 src/experiments/m_sensitivity/run_m_sensitivity.py > results/03_process/m_sensitivity_run.log 2>&1
 

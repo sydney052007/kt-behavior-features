@@ -60,9 +60,10 @@ figures/           report figures and their source data
 
 Output files without a folder are in `results/02_analysis/`.
 
-- Run from the repository root; steps 7, 8, 9, 11, 13 and 14 take about 2–13 minutes each.
+- Run from the repository root; steps 7, 8, 9, 11, 13 and 14 take about 2–19 minutes each (step 13: both scripts together).
 - Final test (step 16): evaluated once with the code frozen at tag `freeze-before-test` (629045b); the script refuses to run if the output files exist, and `test_final_*.csv` are included.
 - Steps 3–15 were rerun in a separate copy and match the stored results, except F1/Accuracy of the R0 Random Forest (up to 3e-4, run-to-run variation from threshold selection); ROC-AUC and PR-AUC are identical. Steps 1, 2, 16 and 17 were not rerun.
+- The code in this package differs from the frozen version (629045b) only in comments, docstrings, and the English wording of printed or stored text; the syntax trees are otherwise identical (checked by comparison).
 
 ## 5. Tests
 
@@ -70,7 +71,7 @@ Each test is a standalone script: `python3 tests/<path>/<file>.py`. Of the 20 te
 
 ## 6. Results
 
-`results/INDEX.md` lists every result file and the script that produces it.
+`results/INDEX.md` lists the result files by folder, with the script that produces each group and a short description.
 
 | Report item | Files |
 |---|---|

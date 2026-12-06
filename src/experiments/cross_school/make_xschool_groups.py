@@ -1,7 +1,7 @@
 """Step 0: cross-school grouping (on trainval only). Outputs the grouping table and stores school -> group -> fold in data/split_groups.csv.
 
     python3 src/experiments/cross_school/make_xschool_groups.py
-Stop-loss (rules in the "Protocol" section of README.md): if after merging the largest group exceeds 40% of the trainval rows, or there are fewer than 5 groups -> print the reason and exit without writing a file.
+Stop-loss: if after merging the largest group exceeds 40% of the trainval rows, or there are fewer than 5 groups -> print the reason and exit without writing a file.
 If data/split_groups.csv already exists it is not regenerated: it is only recomputed and confirmed to be exactly identical to the file content.
 Outputs (results/01_preprocessing/, aggregates only): xschool_groups.csv, xschool_folds.csv
 """

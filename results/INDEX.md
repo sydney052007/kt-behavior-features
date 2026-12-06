@@ -1,129 +1,42 @@
-# results/ index
+# results/
 
-All files contain aggregate numbers only (no `user_id` or `school_id` columns). `MOVED.csv` maps old paths to new paths.
-"Read by code?" counts only reads inside `src/` and `tests/` (`src/report/make_report_tables.py` and `tests/report/test_report_tables.py` read several files of 02_analysis; the sources of each table are listed in the 05 section and are not repeated here).
+Aggregate result tables and logs only: no student-level data.
 
-85 files in total (plus `INDEX.md` and `MOVED.csv`): 01_preprocessing 12, 02_analysis 45, 03_process 9, 05_report_tables 19 (the three xlsx files of 04_exports were deleted in reorganization stage 2, see MOVED.csv).
-Open questions: none (`rf_grid_auc.csv` was moved to 02_analysis as decided).
-Status column: KEEP = final pipeline and report output; ARCHIVE = process record (not moved, only marked); post-hoc variant = related to R1r (designed after the R1 results were seen; the report must show it side by side with R1).
+## 01_preprocessing
 
-## 01_preprocessing — preprocessing and data description
-
-| File | Status | Content | Script that produces it | Rows | Read by code? | Notes |
-|---|---|---|---|---|---|---|
-| `eda_w1/eda_w1_a.txt` | KEEP | W1 EDA (A): subset size, first_action, definition of correct, summary of order / opportunity | src/data_prep/eda/eda_w1_a.py | 109 lines | no | Stored by redirecting stdout (the script only prints); inferred, the script contains no write command |
-| `eda_w1/eda_w1_b.txt` | KEEP | W1 EDA (B): mastery rule, position, first question, multi-skill, scaffolding questions, opportunity inconsistency | src/data_prep/eda/eda_w1_b.py | 140 lines | no | Stored by redirecting stdout (the script only prints); inferred, the script contains no write command |
-| `eda_w1/eda_w1_c.txt` | KEEP | W1 EDA (C): mastery rule re-checked per assignment, scaffolding order, grade column, school sizes, problem sets | src/data_prep/eda/eda_w1_c.py | 70 lines | no | Stored by redirecting stdout (the script only prints); inferred, the script contains no write command; the text lists column names but no student-level values |
-| `eda_w1/eda_w1_d.txt` | KEEP | W1 EDA (D): duplicated rows of the original version, original vs corrected comparison, source of the opportunity gap | src/data_prep/eda/eda_w1_d.py | 37 lines | no | Stored by redirecting stdout (the script only prints); inferred, the script contains no write command |
-| `make_subset_summary.txt` | KEEP | Summary of selecting the subsets of skills 47 / 311 (row counts of the corrected and original versions) | src/data_prep/make_subset.py | 16 lines | no | Stored by redirecting stdout (the script only prints); inferred, the script contains no write command |
-| `r1r_feature_stats.csv` | KEEP (post-hoc variant) | Mean, standard deviation, minimum, maximum and correlation with correct of the 4 new features of R1r | src/experiments/variant_r1r/run_r1r.py (originally r1r_new_features.csv) -> renamed by src/experiments/variant_r1r/finalize_r1r_results.py | 4 rows | no |  |
-| `r1_feature_stats.csv` | KEEP | Descriptive statistics of the 13 features of R0d / R1: definition, type, range, mean, standard deviation, correlation with correct, missing / fill rule and number of filled rows (validation rows of the 5 folds merged = trainval 30,516 rows) | src/report/report_features_r1.py | 13 rows | yes: `tests/report/test_report_features_r1.py` | Source of the report's "feature list / preprocessing table"; trainval only, aggregates only |
-| `smoothing_m_estimate.txt` | KEEP | Re-estimate of the smoothing parameter m of item_diff (method of moments, MLE, each fold) next to the adopted values (47 -> 5, 311 -> 20) | src/report/check_smoothing_m.py | 22 lines | yes: `tests/report/test_check_smoothing_m.py` | Report only, m is not changed; trainval only; the script itself writes the file (not a stdout redirect) |
-| `split_summary.txt` | KEEP | Summary of the train / test and 5-fold split (SEED=42) | src/data_prep/make_split.py | 18 lines | no | Stored by redirecting stdout (the script only prints); inferred, the script contains no write command |
-| `xschool_folds.csv` | KEEP | Number of groups, students, rows and wrong rate of the 5 cross-school folds | src/experiments/cross_school/make_xschool_groups.py | 5 rows | yes: `src/experiments/cross_school/run_xschool.py`, `src/experiments/cross_school/run_xschool_r0.py` | Also an input: used to find "the fold containing the largest group" |
-| `xschool_groups.csv` | KEEP | Cross-school grouping summary: 40 schools merged into 35 groups, share of the largest group and distribution of group sizes | src/experiments/cross_school/make_xschool_groups.py | 16 rows | no |  |
-| `xschool_unseen_problems.csv` | KEEP | Share of problem_id in the validation rows that did not appear in the training set (cross-school vs student split, each fold) | src/experiments/cross_school/run_xschool.py | 5 rows | no | Item coverage |
-
-## 02_analysis — final analysis tables for the report
-
-| File | Status | Content | Script that produces it | Rows | Read by code? | Notes |
-|---|---|---|---|---|---|---|
-| `ablation_lr_cv.csv` | KEEP | A / B / C of the LR ablation over 15 feature sets | src/experiments/lr/run_ablation_lr.py | 360 rows | no |  |
-| `ablation_lr_paired.csv` | KEEP | Paired delta-AUC of each ablation set against its reference set (per fold for A, paired CI for C) | src/experiments/lr/run_ablation_lr.py | 42 rows | no | The per-fold marginal contributions of the behavior-feature groups are here |
-| `ablation_lr_steps.csv` | KEEP | Delta-AUC of each step R0 -> R0d -> R1 | src/experiments/lr/run_ablation_lr.py | 9 rows | no |  |
-| `error_hint_excl_t1.csv` | KEEP (added post hoc, descriptive supplement) | Descriptive supplement to the error analysis: after excluding the t=1 rows from the hint-history segments, AUC of hint_rate=0 (10,013 rows) and >0 (18,662 rows) and delta-AUC of R1-R0d with 95% CI (LR, RF) | src/analysis/run_error_hint_excl_t1.py | 20 rows | yes: `tests/analysis/test_error_analysis.py` | **Added post hoc, descriptive supplement** (see the error-analysis rules in the Protocol section of README.md); it does not overwrite error_segments.csv |
-| `error_reproduction.csv` | KEEP | Reproduction check of the error analysis: difference between the A mean of the regenerated OOF and the existing result (LR, RF x R0d, R1) | src/analysis/run_error_analysis.py | 8 rows | yes: `src/report/make_report_tables.py`, `tests/analysis/test_error_analysis.py` | Rules in the Protocol section of README.md; aggregates only (the per-row OOF predictions are not stored) |
-| `error_cutpoints.csv` | KEEP | Error analysis: cut points of the item_diff tertiles (33% and 67% quantiles of all OOF validation rows) | src/analysis/run_error_analysis.py | 2 rows | yes: `src/report/make_report_tables.py`, `tests/analysis/test_error_analysis.py` | Rules in the Protocol section of README.md; aggregates only (the per-row OOF predictions are not stored) |
-| `error_segments.csv` | KEEP | Error analysis: performance by segment (position / skill / item_diff tertiles / hint history); ROC-AUC and PR-AUC of R0d and R1 and delta-AUC of R1-R0d with 95% CI (paired cluster bootstrap with the student as the unit) | src/analysis/run_error_analysis.py | 110 rows | yes: `src/report/make_report_tables.py`, `tests/analysis/test_error_analysis.py` | Rules in the Protocol section of README.md; aggregates only (the per-row OOF predictions are not stored) |
-| `error_confusion.csv` | KEEP | Error analysis: confusion matrix (TP / FP / FN / TN) of the 5 merged folds and the shares of slip and guess (R0d, R1 x LR, RF) | src/analysis/run_error_analysis.py | 24 rows | yes: `src/report/make_report_tables.py`, `tests/analysis/test_error_analysis.py` | Rules in the Protocol section of README.md; aggregates only (the per-row OOF predictions are not stored) |
-| `error_calibration.csv` | KEEP | Error analysis: 10 equal-width bins of the predicted probability of a correct answer (rows, mean predicted probability, observed correct rate) | src/analysis/run_error_analysis.py | 40 rows | yes: `src/report/make_report_tables.py`, `tests/analysis/test_error_analysis.py` | Rules in the Protocol section of README.md; aggregates only (the per-row OOF predictions are not stored) |
-| `error_calibration_ece.csv` | KEEP | Error analysis: ECE (R0d, R1 x LR, RF) | src/analysis/run_error_analysis.py | 4 rows | yes: `src/report/make_report_tables.py`, `tests/analysis/test_error_analysis.py` | Rules in the Protocol section of README.md; aggregates only (the per-row OOF predictions are not stored) |
-| `error_high_conf_groups.csv` | KEEP | Error analysis: number of rows and share of the two high-confidence error groups (predicted correct >= 0.8 but answered wrong; predicted <= 0.2 but answered correct) | src/analysis/run_error_analysis.py | 8 rows | yes: `src/report/make_report_tables.py`, `tests/analysis/test_error_analysis.py` | Rules in the Protocol section of README.md; aggregates only (the per-row OOF predictions are not stored) |
-| `error_high_conf_features.csv` | KEEP | Error analysis: mean of 7 features in the two high-confidence error groups vs the mean over all rows | src/analysis/run_error_analysis.py | 56 rows | yes: `src/report/make_report_tables.py`, `tests/analysis/test_error_analysis.py` | Rules in the Protocol section of README.md; aggregates only (the per-row OOF predictions are not stored) |
-| `m_sensitivity_cv.csv` | KEEP | Sensitivity to the smoothing parameter m of item_diff: 5 settings (adopted values, 47 in {4, 6}, 311 in {16, 24}, one skill changed at a time) x LR / RF x R0d / R1 / R1-R0d: A ROC-AUC (each fold and mean), difference from the adopted values, number of folds where R1-R0d is better (long format) | src/experiments/m_sensitivity/run_m_sensitivity.py | 180 rows | yes: `tests/experiments/m_sensitivity/test_m_sensitivity.py` | Rules pre-registered in the Protocol section of README.md; report only, the adopted m is not changed |
-| `m_sensitivity_verdict.csv` | KEEP | Verdict of the m-sensitivity criterion: for each of the 4 (model, feature set) the maximum \|delta A ROC-AUC\|, the minimum number of folds where R1-R0d is better, the verdict, and the overall verdict | src/experiments/m_sensitivity/run_m_sensitivity.py | 5 rows | yes: same as above | Criterion fixed in advance (\|delta\| < 0.002 and R1-R0d 5/5 in every setting) |
-| `r0_lr_cv.csv` | KEEP | R0 + LR (without StandardScaler): A / B / C, first W2 version of the result | src/experiments/lr/run_r0_lr.py | 24 rows | yes: `src/experiments/lr/run_r1_lr.py`, `tests/experiments/cross_school/test_xschool_r0.py` | **Superseded by the R0 rows of `r1_lr_cv.csv`; the report uses the latter** (the two agree to three decimals; this file is kept only as the comparison showing that the numbers do not change after adding StandardScaler) |
-| `r1_lr_coef.csv` | KEEP | Standardized coefficients of the R1 LR (mean and standard deviation over the 5 folds) | src/experiments/lr/run_r1_lr.py | 13 rows | no |  |
-| `r1_lr_cv.csv` | KEEP | LR A / B / C of R0 / R0d / R1 (StandardScaler + LR, student split) | src/experiments/lr/run_r1_lr.py | 72 rows | yes: `src/experiments/variant_r1r/run_r1r.py`, `src/experiments/lr/run_ablation_lr.py`, `src/experiments/rf/run_rf.py`, `src/experiments/cross_school/run_xschool_r0.py`, `tests/experiments/cross_school/test_xschool.py`, `tests/experiments/cross_school/test_xschool_r0.py` | Used as a reference input by many scripts |
-| `r1_lr_folds.csv` | KEEP | Absolute per-fold ROC-AUC and PR-AUC of LR (R0 / R0d / R1) for A (long format) | src/experiments/lr/make_lr_fold_scores.py | 15 rows | yes: `src/report/make_report_tables.py`, `tests/experiments/lr/test_lr_fold_scores.py` | Mean and standard deviation agree with r1_lr_cv.csv (difference < 1e-9); adds the absolute per-fold values needed by the information-ladder figure |
-| `r1_lr_paired.csv` | KEEP | Paired differences R0d-R0 and R1-R0d of LR (per fold for A, paired CI for C) | src/experiments/lr/run_r1_lr.py | 6 rows | yes: `src/experiments/rf/run_rf.py`, `src/experiments/cross_school/run_xschool_r0.py` |  |
-| `r1_minus_r0d_pr_auc.csv` | KEEP | Delta-PR-AUC of R1-R0d (LR and RF) | src/experiments/variant_r1r/finalize_r1r_results.py (split from the raw output of run_r1r.py) | 6 rows | no | The file name starts with r1_ but it is produced by the R1r script |
-| `r1r_a_summary.csv` | KEEP (post-hoc variant) | Summary of A ROC-AUC / PR-AUC of R1r, R0d_rel (and the references R1, R0d) | src/experiments/variant_r1r/run_r1r.py | 8 rows | yes: `src/experiments/variant_r1r/finalize_r1r_results.py` | Used as an input by the finalize script |
-| `r1r_cv.csv` | KEEP (post-hoc variant) | A / B / C of LR and RF for R1r and R0d_rel | src/experiments/variant_r1r/run_r1r.py | 96 rows | no | R1r is a post-hoc variant |
-| `r1r_paired.csv` | KEEP (post-hoc variant) | Paired differences R1r-R1 and R0d_rel-R0d (LR and RF) | src/experiments/variant_r1r/run_r1r.py (raw) -> src/experiments/variant_r1r/finalize_r1r_results.py (keeps only own_best) | 12 rows | yes: `src/experiments/variant_r1r/finalize_r1r_results.py` | The finalize script reads it and then overwrites it |
-| `r1r_paired_same_config.csv` | ARCHIVE (post-hoc variant) | Supplement: R1r-R1 of RF with the best R1 setting on both sides | src/experiments/variant_r1r/finalize_r1r_results.py | 3 rows | no |  |
-| `r1r_perm_importance.csv` | ARCHIVE (post-hoc variant) | Permutation importance of the RF of R1r (diagnostic) | src/experiments/variant_r1r/run_r1r.py | 8 rows | no |  |
-| `r1r_verdict.csv` | KEEP (post-hoc variant) | The R1r criterion (fixed in advance) and its result | src/experiments/variant_r1r/run_r1r.py | 1 row | no |  |
-| `r1r_vs_r0d_rel.csv` | ARCHIVE (post-hoc variant) | A comparison of R1r and R0d_rel (ROC-AUC and PR-AUC of LR and RF, and differences) | src/experiments/variant_r1r/finalize_r1r_results.py | 4 rows | no | Only the difference of the per-fold means; no paired CI |
-| `rf_cv.csv` | KEEP | A / B / C of the best setting of each RF set | src/experiments/rf/run_rf.py | 72 rows | no |  |
-| `rf_grid_auc.csv` | KEEP | Full grid of A ROC-AUC of RF: 9 hyperparameter settings x R0 / R0d / R1 (with each fold) | src/experiments/rf/run_rf.py | 27 rows | yes: `src/experiments/variant_r1r/run_r1r.py` | Moved from 03_process to 02_analysis (read by `src/experiments/variant_r1r/run_r1r.py`; the RF grid table of the report is also produced from it) |
-| `rf_paired.csv` | KEEP | Paired differences R0d-R0 and R1-R0d of RF (own best settings, and a robustness check with the best R0d setting) | src/experiments/rf/run_rf.py | 12 rows | no | The robustness rows (analysis=R0d_best_cfg_for_all) are in the same file as the main rows; not split |
-| `rf_perm_importance.csv` | ARCHIVE | Permutation importance of the RF with the best R1 setting (diagnostic) | src/experiments/rf/run_rf.py | 6 rows | no |  |
-| `rf_vs_lr.csv` | ARCHIVE | A of R0d and R1 under RF and LR, and R1-R0d side by side | src/experiments/rf/run_rf.py | 4 rows | no |  |
-| `test_final_a.csv` | KEEP | ROC-AUC / PR-AUC on all test rows (5,532 rows, 262 students) + student-level cluster bootstrap 95% intervals, next to the 5-fold mean, standard deviation and difference of A (6 models) | src/experiments/final_test/run_final_test.py | 12 rows | no | **Final test evaluation (run only once)**; protocol in the Protocol section of README.md |
-| `test_final_b_c.csv` | KEEP | B position buckets (no interval) and C (t = 6, 11, with intervals) on test, 6 models | src/experiments/final_test/run_final_test.py | 108 rows | no | **Final test evaluation (run only once)**; protocol in the Protocol section of README.md |
-| `test_final_paired.csv` | KEEP | Paired delta-AUC on test (all rows only) with interval and reading: R1-R0d (primary, pre-registered), R0d-R0 (secondary, descriptive), LR and RF | src/experiments/final_test/run_final_test.py | 4 rows | no | **Final test evaluation (run only once)**; protocol in the Protocol section of README.md |
-| `test_final_threshold.csv` | KEEP | Threshold on test (chosen from the training rows), F1, Accuracy, confusion matrix (descriptive), 6 models | src/experiments/final_test/run_final_test.py | 6 rows | no | **Final test evaluation (run only once)**; protocol in the Protocol section of README.md |
-| `xschool_a_folds.csv` | KEEP | A scores of each cross-school fold (ROC-AUC, PR-AUC, F1, Accuracy) | src/experiments/cross_school/run_xschool.py | 20 rows | yes: `src/experiments/cross_school/run_xschool_r0.py` | It holds the raw per-fold scores and is also an analysis table, and it is an input of run_xschool_r0.py, so by the rule it lives in 02 |
-| `xschool_cv.csv` | KEEP | Cross-school 5-fold A / B / C of R0d / R1 (LR and RF; the CI of C uses the group as the unit) | src/experiments/cross_school/run_xschool.py | 96 rows | no |  |
-| `xschool_fold0.csv` | KEEP | AUC and difference of R0d and R1 in the fold containing the largest cross-school group | src/experiments/cross_school/run_xschool.py | 2 rows | no |  |
-| `xschool_paired.csv` | KEEP | Cross-school paired difference R1-R0d (LR and RF; per fold and row-weighted mean for A, CI for C) | src/experiments/cross_school/run_xschool.py | 6 rows | no |  |
-| `xschool_r0_a_folds.csv` | KEEP | Cross-school ROC-AUC and PR-AUC of R0 per fold and the difference R0d-R0 | src/experiments/cross_school/run_xschool_r0.py | 5 rows | no |  |
-| `xschool_r0_a_summary.csv` | KEEP | Cross-school summary of A for R0 and the reading of R0d-R0 (pre-registered rule) | src/experiments/cross_school/run_xschool_r0.py | 4 rows | no |  |
-| `xschool_r0_fold0.csv` | KEEP | R0, R0d and their difference in the fold containing the largest cross-school group | src/experiments/cross_school/run_xschool_r0.py | 1 row | no |  |
-| `xschool_r0_paired_c.csv` | KEEP | Cross-school paired delta-AUC of R0d-R0 for C (t=6, t=11) with 95% CI | src/experiments/cross_school/run_xschool_r0.py | 2 rows | no |  |
-| `xschool_r0_vs_student_split.csv` | KEEP | R0d-R0 under the student split and the school-group split side by side (with per-fold differences) | src/experiments/cross_school/run_xschool_r0.py | 2 rows | no | The per-fold difference columns were originally split into two sets, diff_foldK and diff_foldK.0 (the two sets complement each other, each row filling only one set; the cause was that the fold numbers were integers on one side and floats on the other); they were merged into diff_fold0...4, and the numbers are cell-by-cell identical to before |
-
-## 03_process — process and intermediate files
-
-| File | Status | Content | Script that produces it | Rows | Read by code? | Notes |
-|---|---|---|---|---|---|---|
-| `error_analysis_run.log` | ARCHIVE | Full run record of run_error_analysis.py (with the reproduction check and all summary tables) | src/analysis/run_error_analysis.py | 167 lines | no | Stored by a shell redirect (python3 ... > file); the script itself does not write this file |
-| `error_hint_excl_t1_run.log` | ARCHIVE | Full run record of run_error_hint_excl_t1.py (with the check of the t=1 assignment and the side-by-side result) | src/analysis/run_error_hint_excl_t1.py | 14 lines | no | Stored by a shell redirect (python3 ... > file); the script itself does not write this file |
-| `m_sensitivity_run.log` | ARCHIVE | Full run record of run_m_sensitivity.py (with the check of the adopted values against the existing result) | src/experiments/m_sensitivity/run_m_sensitivity.py | 65 lines | no | Stored by a shell redirect (python3 ... > file) |
-| `r1r_rf_grid.csv` | ARCHIVE (post-hoc variant) | The 9-setting RF grid of R1r and R0d_rel (with each fold) | src/experiments/variant_r1r/run_r1r.py | 18 rows | no |  |
-| `r1r_run.log` | ARCHIVE (post-hoc variant) | Full run record of run_r1r.py | src/experiments/variant_r1r/run_r1r.py | 105 lines | no | Stored by a shell redirect (python3 ... > file); the script itself does not write this file |
-| `rf_run.log` | ARCHIVE | Full run record of run_rf.py (with the progress of the 27 grid settings) | src/experiments/rf/run_rf.py | 124 lines | no | Stored by a shell redirect (python3 ... > file); the script itself does not write this file |
-| `test_final_run.log` | ARCHIVE | Full run record of run_final_test.py --run-real-test (aggregates only) | src/experiments/final_test/run_final_test.py | 23 lines | no | Stored by a shell redirect; **final test evaluation (run only once)**; protocol in the Protocol section of README.md |
-| `xschool_r0_run.log` | ARCHIVE | Full run record of run_xschool_r0.py | src/experiments/cross_school/run_xschool_r0.py | 34 lines | no | Stored by a shell redirect (python3 ... > file); the script itself does not write this file |
-| `xschool_run.log` | ARCHIVE | Full run record of run_xschool.py | src/experiments/cross_school/run_xschool.py | 62 lines | no | Stored by a shell redirect (python3 ... > file); the script itself does not write this file |
-
-## 05_report_tables — wide report tables (reshaped from the long-format files of 02_analysis; no number is recomputed)
-
-Producing script: `src/report/make_report_tables.py`; test: `tests/report/test_report_tables.py` (every number in a wide table must be found with the same value in the source files).
-Rows = comparison objects, columns = metrics; each metric has separate numeric columns (mean, sd, or value, ci_low, ci_high) and one formatted-string column (`*_str`, 4 decimals). A, B and C each get their own table (`c_ablation` has columns for both A and C as specified).
-
-| File | Status | Content | Source files (all in 02_analysis) | Rows | Corresponding report candidate | Notes |
-|---|---|---|---|---|---|---|
-| `05_report_tables/a_main_A.csv` | KEEP | Main result table (A): ROC-AUC, PR-AUC, F1, Accuracy of LR / RF x R0 / R0d / R1 | `r1_lr_cv.csv`, `rf_cv.csv` | 6 rows | 4. Main result table | The setting column of RF is the best setting of each feature set |
-| `05_report_tables/a_main_C.csv` | KEEP | Main result table (C): ROC-AUC, PR-AUC and 95% CI at t=6, t=11 | `r1_lr_cv.csv`, `rf_cv.csv` | 6 rows | 4. Main result table | The CI of C is a cluster bootstrap (student as the unit) |
-| `05_report_tables/b_paired_A.csv` | KEEP | Paired differences (A): R0d-R0, R1-R0d; mean, standard deviation, per-fold differences, number of folds better | `r1_lr_paired.csv`, `rf_paired.csv` | 6 rows | 1. Information-ladder figure (increments); 4. Main result table | RF has two analyses: own_best and R0d_best_cfg_for_all (robustness) |
-| `05_report_tables/b_paired_C.csv` | KEEP | Paired differences (C): delta-AUC and 95% CI at t=6, t=11 | `r1_lr_paired.csv`, `rf_paired.csv` | 6 rows | 1. Information-ladder figure (increments); 4. Main result table | Same as above |
-| `05_report_tables/c_ablation.csv` | KEEP | LR ablation: one row per set (against one reference set); AUC, delta-AUC, number of folds better and per-fold differences of A, and delta-AUC and CI of C at t=6 / t=11 | `ablation_lr_cv.csv`, `ablation_lr_paired.csv` | 14 rows | 2. Marginal-contribution figure of the behavior-feature groups | Each row is "one set against one reference set"; the A and C columns are in the same table |
-| `05_report_tables/d_position_bins_LR.csv` | KEEP | Position buckets B (LR): buckets as rows, ROC-AUC and PR-AUC of R0 / R0d / R1 as columns | `r1_lr_cv.csv` | 4 rows | 5. Position-bucket B table |  |
-| `05_report_tables/d_position_bins_RF.csv` | KEEP | Position buckets B (RF, best setting of each set) | `rf_cv.csv` | 4 rows | 5. Position-bucket B table | The best settings of the three feature sets differ, see the setting_* columns |
-| `05_report_tables/e_cross_school.csv` | KEEP | Cross-school: R0d-R0 and R1-R0d (LR, RF) under the student split and the school-group split side by side, per-fold differences | `r1_lr_paired.csv`, `rf_paired.csv`, `xschool_paired.csv`, `xschool_r0_vs_student_split.csv`, `xschool_r0_a_summary.csv` | 7 rows | 3. Cross-school figure | The school-group R0d-R0 exists only for LR (there is no cross-school R0 for RF); weighted_mean exists only for the school-group split |
-| `05_report_tables/g_fold_auc.csv` | KEEP | Absolute AUC of each fold: LR and RF (best setting) x R0 / R0d / R1 | `r1_lr_folds.csv`, `rf_grid_auc.csv` | 6 rows | 1. Information-ladder figure (per-fold values) | LR has per-fold PR-AUC; RF has no per-fold PR-AUC (empty columns) |
-| `05_report_tables/f_rf_grid_R0.csv` | KEEP | RF grid (R0): A ROC-AUC with max_depth (rows) x min_samples_leaf (columns), * = best | `rf_grid_auc.csv` | 3 rows | (supplement; no corresponding candidate) | The grids of R1r and R0d_rel are in 03_process and are not included |
-| `05_report_tables/f_rf_grid_R0d.csv` | KEEP | RF grid (R0d): A ROC-AUC with max_depth (rows) x min_samples_leaf (columns), * = best | `rf_grid_auc.csv` | 3 rows | (supplement; no corresponding candidate) |  |
-| `05_report_tables/f_rf_grid_R1.csv` | KEEP | RF grid (R1): A ROC-AUC with max_depth (rows) x min_samples_leaf (columns), * = best | `rf_grid_auc.csv` | 3 rows | (supplement; no corresponding candidate) |  |
-| `05_report_tables/h_error_segments_LR.csv` | KEEP | Error analysis, performance by segment (LR): position / skill / item_diff tertiles / hint history, AUC of R0d and R1, delta-AUC of R1-R0d and 95% CI | `error_segments.csv` | 11 rows | 8. Error analysis | AUC is empty with a note when a segment contains a single class (did not occur this time) |
-| `05_report_tables/h_error_segments_RF.csv` | KEEP | Error analysis, performance by segment (RF): position / skill / item_diff tertiles / hint history, AUC of R0d and R1, delta-AUC of R1-R0d and 95% CI | `error_segments.csv` | 11 rows | 8. Error analysis | Same as above |
-| `05_report_tables/i_error_confusion.csv` | KEEP | Error analysis, confusion matrix and slip / guess (5 folds merged; wrong answer = positive class) | `error_confusion.csv` | 4 rows | 8. Error analysis | slip = FN, guess = FP; shares of all rows and of the actual class |
-| `05_report_tables/j_calibration_LR.csv` | KEEP | Error analysis, calibration (LR): 10 equal-width bins, rows, mean predicted probability and observed correct rate of R0d and R1 | `error_calibration.csv` | 10 rows | 8. Error analysis | The last bin includes 1.0 |
-| `05_report_tables/j_calibration_RF.csv` | KEEP | Error analysis, calibration (RF): 10 equal-width bins, rows, mean predicted probability and observed correct rate of R0d and R1 | `error_calibration.csv` | 10 rows | 8. Error analysis | Same as above |
-| `05_report_tables/j_calibration_ece.csv` | KEEP | Error analysis, ECE (R0d, R1 x LR, RF) | `error_calibration_ece.csv` | 4 rows | 8. Error analysis |  |
-| `05_report_tables/k_high_confidence.csv` | KEEP | Error analysis, number of rows, share and feature means of the two high-confidence error groups (vs all rows) | `error_high_conf_groups.csv`, `error_high_conf_features.csv` | 8 rows | 8. Error analysis | hint_rate at t=1 is the training-set mean fill value (as for the other features, not treated specially) |
-
-## Report candidate figures and tables
-
-| Candidate | Files | Notes |
+| Files | Script | Content |
 |---|---|---|
-| 1. Information-ladder figure: A AUC of R0 / R0d / R1 (LR, RF), each fold and the increments | Absolute per-fold AUC: `02_analysis/r1_lr_folds.csv` (LR, with PR-AUC), `02_analysis/rf_grid_auc.csv` (RF, each setting); increments (per fold): `02_analysis/r1_lr_paired.csv` (LR), `02_analysis/rf_paired.csv` (RF); means: `02_analysis/r1_lr_cv.csv`, `02_analysis/rf_cv.csv` | Wide tables: `05_report_tables/g_fold_auc.csv` (per-fold values), `b_paired_A.csv` (increments), `a_main_A.csv` (means); RF has no per-fold PR-AUC |
-| 2. Marginal-contribution figure of the behavior-feature groups: delta-AUC when added to R0d, each fold | `02_analysis/ablation_lr_paired.csv` (LR; R0d + hint / time / att / scaffold against R0d, per fold) | Wide table: `05_report_tables/c_ablation.csv`; an RF version does **not exist yet** (`02_analysis/rf_perm_importance.csv` is an RF permutation diagnostic, not an additive marginal contribution) |
-| 3. Cross-school figure: R0d-R0 and R1-R0d under the student split and the school-group split, each fold | R0d-R0: `02_analysis/xschool_r0_vs_student_split.csv` (both splits side by side, per fold); R1-R0d: `02_analysis/xschool_paired.csv` (school-group split, LR, RF), `02_analysis/r1_lr_paired.csv` (student split, LR), `02_analysis/rf_paired.csv` (student split, RF) | Wide table: `05_report_tables/e_cross_school.csv`; the school-group R0d-R0 exists only for LR |
-| 4. Main result table: point estimates and 95% CI of A (AUC, PR-AUC) and of C at t=6 / t=11 | `02_analysis/r1_lr_cv.csv` (LR: R0 / R0d / R1), `02_analysis/rf_cv.csv` (RF), `02_analysis/r1r_cv.csv` (R1r, R0d_rel), `02_analysis/xschool_cv.csv` (cross-school) | Wide tables: `05_report_tables/a_main_A.csv`, `a_main_C.csv` (LR and RF of R0 / R0d / R1), `b_paired_A.csv`, `b_paired_C.csv` (paired differences); R1r and cross-school are not yet made into wide tables |
-| 5. Position-bucket B table | The eval=B rows of `02_analysis/r1_lr_cv.csv`, `02_analysis/rf_cv.csv`, `02_analysis/xschool_cv.csv`, `02_analysis/r1r_cv.csv` | Wide tables: `05_report_tables/d_position_bins_LR.csv`, `d_position_bins_RF.csv` |
-| 6. Feature list / preprocessing table | `01_preprocessing/r1_feature_stats.csv` (13 features of R0d / R1), `01_preprocessing/r1r_feature_stats.csv` (4 new features of R1r, post-hoc variant), `01_preprocessing/smoothing_m_estimate.txt` (m of item_diff) | The feature definitions are in `src/featurize/features_r1.py`; not yet made into a report wide table |
-| 7. Dataset size table | None yet (not in 02_analysis); the raw numbers are in `01_preprocessing/make_subset_summary.txt`, `01_preprocessing/split_summary.txt`, `01_preprocessing/xschool_groups.csv`, `01_preprocessing/xschool_folds.csv` | Can be assembled from these files when needed |
-| 8. Error analysis | `02_analysis/error_segments.csv` (performance by segment), `error_confusion.csv` (confusion matrix, slip / guess), `error_calibration.csv`, `error_calibration_ece.csv` (calibration), `error_high_conf_groups.csv`, `error_high_conf_features.csv` (high-confidence errors), `error_cutpoints.csv`, `error_reproduction.csv` (reproduction check) | Wide tables: `05_report_tables/h_error_segments_LR.csv`, `h_error_segments_RF.csv`, `i_error_confusion.csv`, `j_calibration_LR.csv`, `j_calibration_RF.csv`, `j_calibration_ece.csv`, `k_high_confidence.csv`; aggregates only, the per-row OOF predictions are not stored |
+| `eda_w1/*.txt` | `src/data_prep/eda/eda_w1_[a-d].py` | Exploratory data analysis summaries |
+| `make_subset_summary.txt` | `src/data_prep/make_subset.py` | Skill 47 / 311 subset sizes |
+| `split_summary.txt` | `src/data_prep/make_split.py` | Train / test and fold split summary |
+| `r1_feature_stats.csv` | `src/report/report_features_r1.py` | Descriptive statistics of the 13 features |
+| `smoothing_m_estimate.txt` | `src/report/check_smoothing_m.py` | Re-estimate of item_diff smoothing parameter m |
+| `xschool_groups.csv`, `xschool_folds.csv` | `src/experiments/cross_school/make_xschool_groups.py` | School-group split summary |
+| `xschool_unseen_problems.csv` | `src/experiments/cross_school/run_xschool.py` | Share of unseen problems in validation rows |
+| `r1r_feature_stats.csv` | `src/experiments/variant_r1r/` | R1r new-feature statistics (post hoc variant) |
+
+## 02_analysis
+
+| Files | Script | Content |
+|---|---|---|
+| `r0_lr_cv.csv` | `src/experiments/lr/run_r0_lr.py` | R0 logistic regression, 5-fold results |
+| `r1_lr_*.csv` | `src/experiments/lr/run_r1_lr.py`, `make_lr_fold_scores.py` | LR for R0, R0d, R1: results, paired, coefficients |
+| `ablation_lr_*.csv` | `src/experiments/lr/run_ablation_lr.py` | LR feature ablation |
+| `rf_*.csv` | `src/experiments/rf/run_rf.py` | Random forest grid, results, paired differences |
+| `r1r_*.csv`, `r1_minus_r0d_pr_auc.csv` | `src/experiments/variant_r1r/` | R1r results (post hoc variant) |
+| `xschool_*.csv` | `src/experiments/cross_school/run_xschool.py`, `run_xschool_r0.py` | School-group split results |
+| `error_*.csv` | `src/analysis/run_error_analysis.py`, `run_error_hint_excl_t1.py` | Error analysis tables |
+| `m_sensitivity_*.csv` | `src/experiments/m_sensitivity/run_m_sensitivity.py` | Sensitivity to smoothing parameter m |
+| `test_final_*.csv` | `src/experiments/final_test/run_final_test.py` | Test results (single final evaluation run) |
+
+## 03_process
+
+| Files | Script | Content |
+|---|---|---|
+| `*.log`, `r1r_rf_grid.csv` | the scripts above | Run logs of the scripts |
+
+## 05_report_tables
+
+| Files | Script | Content |
+|---|---|---|
+| `*.csv` | `src/report/make_report_tables.py` | Wide report tables built from 02_analysis |

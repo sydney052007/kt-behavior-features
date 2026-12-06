@@ -1,7 +1,7 @@
 """Descriptive supplement to the "hint history" segment of the error analysis: delta-AUC (R1 - R0d) of the two segments hint_rate = 0 and > 0 after excluding the rows with t=1.
 
     python3 src/analysis/run_error_hint_excl_t1.py > results/03_process/error_hint_excl_t1_run.log 2>&1
-This is a descriptive supplement added after the fact, not a pre-registered analysis (the registered segment definition is in the "Protocol" section of README.md, with results in error_segments.csv,
+This is a descriptive supplement added after the fact, not a pre-registered analysis (the registered analysis has its results in error_segments.csv,
 which this file does not overwrite). The method is exactly the same as the original: the same OOF tables (LR, RF x R0d, R1), the same paired cluster bootstrap
 (student as the unit, 2000 resamples, seed 42); only the rows with t = 1 are removed from the analysis.
 Output: results/02_analysis/error_hint_excl_t1.csv (aggregates only; no per-row data).

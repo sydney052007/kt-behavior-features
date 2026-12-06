@@ -1,7 +1,7 @@
 """Cross-school supplementary experiment: LR on R0 (without item_diff, last_correct) under the school-group split, to check whether the gain R0 -> R0d transfers to new schools.
 
     python3 src/experiments/cross_school/run_xschool_r0.py > results/03_process/xschool_r0_run.log 2>&1
-Rules in the "Protocol" section of README.md, registered before running, not changed because of results:
+Rules registered before running, not changed because of results:
   * The grouping reuses data/split_groups.csv (35 groups, 5 folds); it is not regenerated; test students are never touched.
   * R0 features = R0_FEATURES; LR = StandardScaler + LogisticRegression(C=np.inf).
   * The per-fold ROC-AUC of R0d reuses results/02_analysis/xschool_a_folds.csv. The paired bootstrap of C needs the per-row predictions of R0d,
