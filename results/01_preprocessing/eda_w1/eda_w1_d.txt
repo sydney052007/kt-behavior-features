@@ -2,7 +2,7 @@
 order_id missing: 0 | user_id missing: 0 | completely blank rows: 0
 order_id duplicate rows (counting from the 2nd occurrence): 178674 | fully identical rows: 0
 unique order_id values: 346860 (unique order_id count on the official page = 346,860)
-does the order_id of the last 1 row duplicate other rows: False | row 1: True
+does the order_id of the last row duplicate other rows: False | row 1: True
 
 == 1. Duplicates of 47+311 in the original version ==
 skill 47: original 20,992 rows, unique order_id 18,742, extra duplicated rows 2,250, duplicate group size distribution {1: 18593, 2: 42, 3: 15, 4: 14, 5: 21, 37: 57}; fully identical rows 0
@@ -10,7 +10,7 @@ skill 311: original 24,253 rows, unique order_id 24,253, extra duplicated rows 0
   original==1: 47: 20,990 rows, unique order_id 18,740
   original==1: 311: 17,311 rows, unique order_id 17,311
 rows involved in duplicate groups: 2399 (share of the 47+311 original version 0.053 ), students involved 8
-number of duplicate groups where "the value of the column is inconsistent" (non-0 only): {'opportunity': 149, 'opportunity_original': 149}
+number of duplicate groups where "the value of the column is inconsistent" (non-zero only): {'opportunity': 149, 'opportunity_original': 149}
 number of duplicate groups: 149
 
 == 2. Original vs corrected comparison (by order_id) ==

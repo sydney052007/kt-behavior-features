@@ -95,7 +95,7 @@ wrong rate by pos 1..15:
 14    0.365
 15    0.405
 
-== 2. The 1st question has no history ==
+== 2. The first question has no history ==
 rows with pos==1: 2186 = 0.061 of the target rows; wrong rate 0.417
 sequences with L==1: 174 (0.080); L<=2: 0.102
 sequences where the same student has >0 other rows (any skill) within the 47/311 range before the first row: 443 / 2186
@@ -137,4 +137,4 @@ min        1.0
 75%      693.0
 max      925.0
 is the gap within a sequence monotonically non-decreasing? 1.0
-sequences whose gap at row 1 of the sequence is != 0: 0
+sequences whose gap at the first row is != 0: 0

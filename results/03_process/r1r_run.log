@@ -27,7 +27,7 @@ rel_att_last   0.0085  0.3680 -1.1085  5.0348       -0.0710
 [grid] R0d_rel  depth=None, leaf=50    A ROC-AUC 0.7603 ± 0.0174   (cumulative 193s)
 [reproduce] RF R1 depth=None, leaf=50: max difference of per-fold AUC from the earlier result 0.0e+00  OK
 [reproduce] RF R0d depth=8, leaf=5: max difference of per-fold AUC from the earlier result 0.0e+00  OK
-[reproduce] OOF of LR R1 / R0d equals results/r1_lr_cv.csv  OK
+[reproduce] OOF of LR R1 / R0d equals results/02_analysis/r1_lr_cv.csv  OK
 
 === 2. A ROC-AUC / PR-AUC (mean ± standard deviation over the 5 folds; RF with each one's best setting) ===
   LR R1r        ROC 0.7546 ± 0.0187   PR 0.6497 ± 0.0349   (17 features; StandardScaler+LR)
@@ -61,7 +61,7 @@ rel_att_last   0.0085  0.3680 -1.1085  5.0348       -0.0710
       depth=None, leaf=20  0.7600 ± 0.0175
       depth=None, leaf=50  0.7603 ± 0.0174
 
-  F1 / Accuracy / B / C are all written to results/r1r_cv.csv (F1 and Accuracy of A:)
+  F1 / Accuracy / B / C are all written to results/02_analysis/r1r_cv.csv (F1 and Accuracy of A:)
     LR R1r      F1 0.6127 ± 0.0232   Accuracy 0.6621 ± 0.0151
     LR R0d_rel  F1 0.6108 ± 0.0222   Accuracy 0.6543 ± 0.0090
     RF R1r      F1 0.6187 ± 0.0223   Accuracy 0.6889 ± 0.0103

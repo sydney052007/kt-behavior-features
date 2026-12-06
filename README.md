@@ -5,7 +5,7 @@ Code, tests, and aggregate results for the written report. The raw data and all 
 ## 1. Data (not included)
 
 Dataset: ASSISTments 2009–2010 Skill Builder (corrected version), to be downloaded from
-https://sites.google.com/site/assistmentsdata/home/2009-2010-assistment-data/skill-builder-data-2009-2010 (URL not verified).
+https://sites.google.com/site/assistmentsdata/home/2009-2010-assistment-data/skill-builder-data-2009-2010.
 The data terms do not allow redistributing the data, so please download it yourself.
 
 Expected layout (all under `data/`, which is git-ignored):
@@ -44,7 +44,9 @@ Scripts add `src/` to `sys.path` and then import `src/_setup_path.py`, which put
 
 ## 4. Reproduction order
 
-Run every command from the repository root with `python3` (on the machine used here `python` exists only inside the virtual environment, while `python3` works everywhere). Scripts print summaries to stdout; the redirects below store them as in the stored logs. Commands and outputs follow the script docstrings and `results/INDEX.md`; apart from the tests (one of which runs the synthetic self-check of step 16), none of these scripts was executed again while preparing this package, so the command lines themselves are **not verified** by a fresh run.
+Run every command from the repository root with `python3`. Scripts print summaries to stdout; the redirects below store them as in the stored logs. Commands and outputs follow the script docstrings and `results/INDEX.md`.
+
+**Rerun check (2026-12-06).** Steps 3–15 were rerun in a separate copy of this package (with `data/` copied in); steps 1 and 2 were skipped (the existing `data/raw` and `data/interim` were used), step 3 was run with `--force`, and steps 16 and 17 were not rerun. The regenerated `split_users.csv` is byte-identical to the original (sha256). The regenerated result files were compared with the stored ones (csv: text cells identical and numeric cells within 1e-9; txt and logs: all number tokens, timing lines skipped): all ROC-AUC / PR-AUC values and all paired results agree cell by cell. The only numeric differences are four cells of `results/02_analysis/rf_cv.csv` (and the matching numbers in `results/03_process/rf_run.log`): F1 and Accuracy (mean and standard deviation) of the RF of R0 (`max_depth=8`, `min_samples_leaf=50`) in evaluation A, which differ from the stored values by up to 3.3e-4 (in the 4th decimal). Two further reruns of step 8 differed from the stored file and from each other in exactly these four cells, so the difference is run-to-run variation, not a change of code. The likely cause (an assumption): F1 and Accuracy use the threshold chosen from the training-row predictions, and the multithreaded random forest (`n_jobs=-1`) gives predicted probabilities that differ by about 1e-16 between runs; in a check with two identical R0 RF runs the predictions differed by at most 4.4e-16 and the chosen threshold differed in one fold. The stored files keep the original values. A few text lines of three stored logs and EDA files were adjusted to the exact wording printed by the scripts (numbers unchanged).
 
 | # | Command | Output |
 |---|---|---|
@@ -69,7 +71,7 @@ Run every command from the repository root with `python3` (on the machine used h
 
 Output files without a folder are in `results/02_analysis/`. Step order matters where a script reads an earlier output (for example steps 7, 8, 9 and 12 read `r1_lr_*.csv`, and step 12 reads `xschool_a_folds.csv` from step 11). `features.py` has a `__main__` entry point (read in the source), so it can be run directly as a script.
 
-Run times taken from the stored logs: step 8 about 5 min, step 9 about 6 min, step 11 about 1 min, step 13 about 8 min (first script), step 14 about 75 s. Others: not measured.
+Measured run times of the rerun (one machine, wall clock): step 3b (the four EDA scripts) 1–3 s each; step 4 1 s; step 5 14 s; step 6 90 s; step 7: `make_lr_fold_scores.py` 7 s and `run_ablation_lr.py` 646 s; step 8 446 s (two further reruns: 382 s and 584 s); step 9: `run_r1r.py` 758 s and `finalize_r1r_results.py` under 1 s; step 10 2 s; step 11 110 s; step 12 23 s; step 13: `run_error_analysis.py` 426 s and `run_error_hint_excl_t1.py` 734 s; step 14 107 s; step 15: `check_smoothing_m.py` 2 s and `report_features_r1.py` 2 s. Not timed: steps 1, 2 and 3; step 16 (run once for the report, its time was not recorded); step 17 (not rerun).
 
 ### Final test (step 16)
 
@@ -95,7 +97,7 @@ Each test is a plain script (no pytest): `python3 tests/<path>/<test_file>.py`. 
 | School-group split (cross-school) | `results/05_report_tables/e_cross_school.csv` (sources `xschool_*.csv`) |
 | Error analysis | `results/05_report_tables/h_error_segments_{LR,RF}.csv`, `i_error_confusion.csv`, `j_calibration_{LR,RF}.csv`, `j_calibration_ece.csv`, `k_high_confidence.csv`; figure `figures/fig5_error_analysis.*` |
 
-The files behind each report item are taken from `results/INDEX.md` and the generating scripts. Which report table or figure number each item carries (for example "Table 3", "Table 4/5", "Figure 1") is **not verified**: the report text is not part of this package.
+Mapping to the report: Table 3 -> `results/05_report_tables/a_main_A.csv`; Table 4 -> `results/02_analysis/test_final_a.csv`; Table 5 -> `results/02_analysis/test_final_paired.csv`; Figure 1 -> `figures/fig5_error_analysis.*` (the error-analysis figure).
 
 ## 7. Protocol
 
@@ -134,4 +136,4 @@ Condensed rules; where a date is given it is the date of the git commit that rec
 
 - No student-level data is included: result files are aggregates, and tests generate synthetic data or read files under `data/`.
 - Ordering within a student uses `order_id`, which the data describe as non-chronological (see the report, Section 2).
-- Text labels that the scripts write into result files or compare against (verdicts such as the reading of the criteria and of the final-test intervals, row and item labels, feature descriptions) were translated to English; the string constants in the scripts and the matching literals in the tests were changed to the same English wording, and the stored result files carry the same wording. The numbers in the stored files were compared cell by cell and are unchanged. The scripts were not rerun, so it is **not verified** that a rerun reproduces the stored files byte for byte.
+- Text labels that the scripts write into result files or compare against (verdicts such as the reading of the criteria and of the final-test intervals, row and item labels, feature descriptions) were translated to English; the string constants in the scripts and the matching literals in the tests were changed to the same English wording, and the stored result files carry the same wording. The numbers in the stored files were compared cell by cell with the original ones and are unchanged. The rerun check of Section 4 (steps 3–15 in a separate copy) reproduced all stored files except four F1 / Accuracy cells of `rf_cv.csv` (up to 3.3e-4, run-to-run variation, see Section 4); step 16 (final test) was not rerun.
