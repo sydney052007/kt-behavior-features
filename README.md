@@ -4,12 +4,17 @@ Code, tests, and aggregate results for the report. The raw data and all student-
 
 ## 1. Data
 
-ASSISTments 2009–2010 Skill Builder (corrected version). The data terms do not allow redistribution, so please download it yourself and place the two files under `data/`:
+ASSISTments 2009–2010 Skill Builder data (original and corrected versions), obtained from the official ASSISTments data page:
+<https://sites.google.com/site/assistmentsdata/home/2009-2010-assistment-data/skill-builder-data-2009-2010>
+
+**This package does not include the raw data or any student-level file.** The data terms do not allow redistribution, so please download it yourself from the page above and place the two files under `data/`:
 
 ```
 data/skill_builder_data.xlsx
 data/skill_builder_data_corrected_collapsed.xlsx
 ```
+
+**Acknowledgement.** The data come from the ASSISTments project (Worcester Polytechnic Institute); we thank the ASSISTments team for making them available. As the data page requests, we cite the ASSISTments system paper: Feng, M., Heffernan, N. T., & Koedinger, K. R. (2009). Addressing the assessment challenge in an Intelligent Tutoring System that tutors as it assesses. *User Modeling and User-Adapted Interaction, 19*, 243–266.
 
 ## 2. Environment
 
@@ -67,7 +72,7 @@ Output files without a folder are in `results/02_analysis/`.
 
 ## 5. Tests
 
-Each test is a standalone script: `python3 tests/<path>/<file>.py`. Of the 20 tests, 13 need `data/` and 6 do not; `tests/report/test_figures.py` must be run inside a git repository.
+Each test is a standalone script: `python3 tests/<path>/<file>.py`. Of the 20 tests, 13 need `data/` and 7 do not; `tests/report/test_figures.py` (one of the 7) must be run inside a git repository.
 
 ## 6. Results
 
