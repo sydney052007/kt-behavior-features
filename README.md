@@ -14,7 +14,7 @@ data/skill_builder_data.xlsx
 data/skill_builder_data_corrected_collapsed.xlsx
 ```
 
-**Acknowledgement.** The data come from the ASSISTments project (Worcester Polytechnic Institute); we thank the ASSISTments team for making them available. As the data page requests, we cite the ASSISTments system paper: Feng, M., Heffernan, N. T., & Koedinger, K. R. (2009). Addressing the assessment challenge in an Intelligent Tutoring System that tutors as it assesses. *User Modeling and User-Adapted Interaction, 19*, 243–266.
+**Acknowledgement.** The data come from the ASSISTments project (Worcester Polytechnic Institute); we thank the ASSISTments team for making them available. As the data page requests, we cite the ASSISTments system paper: Feng, M., Heffernan, N. T., & Koedinger, K. R. (2009). Addressing the assessment challenge with an online system that tutors as it assesses. *User Modeling and User-Adapted Interaction, 19*(3), 243–266.
 
 ## 2. Environment
 
