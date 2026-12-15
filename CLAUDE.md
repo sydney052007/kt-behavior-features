@@ -114,7 +114,7 @@
 
 ### test 的 262 位學生
 - 到目前為止 test 完全沒被用在任何建模、調參、特徵統計量、評估、錯誤分析或圖表：所有結果都是 trainval 的 5-fold 驗證預測，程式內有 assert。`data/interim/features_r0.csv` 含 test 列的因果特徵（只用該學生自己的歷史，沒有跨學生統計量），但沒有被用來建模。W1 EDA（`results/01_preprocessing/eda_w1/`）是切分前對全部資料做的描述統計，沒有用在任何建模決定。
-- **test 的最終評估（只跑一次）尚未執行**；要跑之前先告訴使用者。
+- **test 的最終評估已於 2026-11-24 執行一次**，結果在 `results/02_analysis/test_final_*.csv`；不得重跑。
 - `data/interim/split_users.csv` 與 `data/split_groups.csv` 都已存好，不重新產生、不換種子；`src/experiments/cross_school/make_xschool_groups.py` 在檔案已存在時只驗證不覆蓋。
 
 ### 環境與可重現性
@@ -165,7 +165,7 @@
 
 ### 目前進度與已知問題
 - 已完成：R0／R0d／R1 的 LR 與 RF（含 9 組網格）、ablation、R1r（事後變體）、跨學校 5-fold（R0d、R1）與 R0 補充實驗、錯誤分析（含事後描述性補充）、報告用寬表、圖 2–5 草稿。
-- 尚未做：test 的最終評估、報告文字、資料集規模表（原始數字在 `01_preprocessing` 的各 summary 檔）。細節見 `results/INDEX.md` 最後的候選圖表對照表。
+- 尚未做：報告文字、資料集規模表（原始數字在 `01_preprocessing` 的各 summary 檔）。細節見 `results/INDEX.md` 最後的候選圖表對照表。
 
 ### repo 外的檔案與路徑（不在 git，之後可能還會用到）
 - 虛擬環境：`/home/sydney/venvs/mlfinal`。
